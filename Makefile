@@ -1,11 +1,23 @@
-.PHONY: setup refs install dev verify verify-moodle test
+.PHONY: setup refs install pip-install requirements dev verify verify-moodle test
 
 setup: install refs
 	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from template — fill in your credentials"; fi
 
+# Primary install — uses uv (recommended)
 install:
 	uv sync
 	uv run playwright install chromium
+
+# Pip-based install — uses the pinned requirements.txt files (CI / no-uv environments)
+pip-install:
+	pip install -r requirements.txt
+	pip install -r frontend/agent/requirements.txt
+	python -m playwright install chromium
+
+# Regenerate requirements.txt from the current lock files
+requirements:
+	uv export --no-hashes --output-file requirements.txt
+	cd frontend/agent && uv export --no-hashes --output-file requirements.txt
 
 refs:
 	npx opensrc path neuland-ingolstadt/neuland.app-native
