@@ -22,18 +22,45 @@ export default function Page() {
           background: "#050510",
         }}
       >
+        {/* Header: z-60, fixed height 48px */}
         <Header />
-        <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
-          <div style={{ width: "40%", height: "100%", overflow: "hidden" }}>
+
+        {/* Main panels: fill remaining height (100vh - 48px header - 52px feed) */}
+        <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
+          {/* Left: chat panel — 40%, min 380px */}
+          <div
+            style={{
+              width: "40%",
+              minWidth: 380,
+              height: "100%",
+              overflow: "hidden",
+              zIndex: 20,
+              borderRight: "1px solid rgba(255,255,255,0.06)",
+              flexShrink: 0,
+            }}
+          >
             <ChatPanel />
           </div>
-          <div style={{ width: "60%", height: "100%" }}>
+
+          {/* Right: campus scene — 60%, min 500px */}
+          <div
+            style={{
+              flex: 1,
+              minWidth: 500,
+              height: "100%",
+              overflow: "hidden",
+              zIndex: 10,
+            }}
+          >
             <CampusScene />
           </div>
         </div>
+
+        {/* Activity feed: z-50, fixed height 52px */}
         <ActivityFeed />
       </div>
     </>
   )
 }
+
 
