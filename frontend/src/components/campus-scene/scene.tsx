@@ -1,6 +1,5 @@
 "use client"
 import { Canvas } from "@react-three/fiber"
-import { Stats } from "@react-three/drei"
 import Lights from "./lights"
 import Building from "./building"
 import DataCards from "./data-card"
@@ -14,7 +13,6 @@ export default function Scene() {
       gl={{ antialias: true }}
       camera={{ position: [9, 6, 9], fov: 50 }}
     >
-      <Stats />
       {/* Cinematic depth fog */}
       <fog attach="fog" args={["#0A0A0A", 15, 35]} />
       <Lights />
