@@ -3,6 +3,7 @@
 import { useCopilotAction } from "@copilotkit/react-core"
 import { useSceneStore } from "@/lib/scene-store"
 import { TOOL_TO_CARD, type ToolName } from "@/lib/agent-events"
+import ToolCallCard from "@/components/tool-call-card"
 
 const OBSERVED_TOOLS: ToolName[] = [
   "get_mensa_menu", "get_sports_offerings", "register_for_sports",
@@ -11,9 +12,8 @@ const OBSERVED_TOOLS: ToolName[] = [
   "get_tagged_notes", "get_server_time",
 ]
 
-// ToolObserver renders nothing but wires one tool name to Zustand.
-// Must be a component (not a hook call in a loop) for hooks rules compliance.
-function ToolObserver({ toolName }: { toolName: ToolName }) {
+// ToolObserver renders ToolCallCard in the message stream and wires events to Zustand.
+function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }) {
   const setActiveCard = useSceneStore((s) => s.setActiveCard)
   const setThinking = useSceneStore((s) => s.setThinking)
   const setLastToolTime = useSceneStore((s) => s.setLastToolTime)
@@ -29,21 +29,33 @@ function ToolObserver({ toolName }: { toolName: ToolName }) {
       setLastToolTime(toolName, new Date())
       return undefined
     },
-    render: ({ result, status }) => {
-      if (status === "complete") {
+    render: ({ args, result, status }) => {
+      const isRunning = status === "inProgress" || status === "executing"
+      const isDone = status === "complete"
+
+      if (isDone) {
         addToolHistory({
           id: crypto.randomUUID(),
           tool: toolName,
           duration_ms: 0,
           status: "success",
           timestamp: new Date(),
-          input: undefined,
+          input: args,
           output: result,
         })
         setThinking(false)
         setTimeout(() => setActiveCard(null), 2000)
       }
-      return ""
+
+      return (
+        <ToolCallCard
+          toolName={toolName}
+          status={isRunning ? "running" : "success"}
+          input={args}
+          output={isDone ? result : undefined}
+          index={index}
+        />
+      ) as unknown as string
     },
   })
 
@@ -51,13 +63,13 @@ function ToolObserver({ toolName }: { toolName: ToolName }) {
 }
 
 // ToolBridge renders one ToolObserver per tool.
-// Import and render this component inside ChatPanel (D3).
 export default function ToolBridge() {
   return (
     <>
-      {OBSERVED_TOOLS.map((name) => (
-        <ToolObserver key={name} toolName={name} />
+      {OBSERVED_TOOLS.map((name, i) => (
+        <ToolObserver key={name} toolName={name} index={i} />
       ))}
     </>
   )
 }
+
