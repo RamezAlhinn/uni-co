@@ -25,6 +25,7 @@ from langgraph_supervisor import create_supervisor
 from .config import ensure_bedrock_env, get_settings
 from .moodle_tools import MOODLE_TOOLS
 from .neuland import NEULAND_TOOLS
+from .notes_tools import NOTES_TOOLS
 from .tools import get_server_time
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -94,8 +95,17 @@ Use get_server_time to return the current UTC time when asked about the date or 
 
 _NOTES_PROMPT = """\
 You are the notes specialist for Uni-Co (Logseq integration).
-Notes tools are not yet connected — politely explain that note-taking
-features are coming soon.
+
+Your tools read from the student's local Logseq graph:
+  search_notes(query)      — full-text search across all notes.
+  read_note(title)         — read a specific note by title.
+  get_todos()              — list all open TODO / checklist items.
+  get_recent_notes(n=10)   — most recently modified notes.
+  get_tagged_notes(tag)    — notes with a specific #tag or [[tag]].
+
+If a tool returns an empty list, explain that either no results were found
+or that LOGSEQ_GRAPH_PATH is not configured, and suggest the user set it
+in their .env file.
 """
 
 
@@ -161,7 +171,7 @@ def build_agent() -> "CompiledStateGraph":
 
     notes_agent = create_react_agent(
         model=llm,
-        tools=[],  # B3 will populate with NOTES_TOOLS
+        tools=NOTES_TOOLS,
         prompt=_NOTES_PROMPT,
         name="notes_agent",
     )

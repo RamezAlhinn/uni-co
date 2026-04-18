@@ -15,6 +15,7 @@ from langchain_core.tools import tool
 
 from .moodle_tools import MOODLE_TOOLS
 from .neuland import NEULAND_TOOLS
+from .notes_tools import NOTES_TOOLS
 # NOTE: sports_registration.py (old 3-tool HiTL flow) is intentionally NOT imported.
 # Phase 2 uses register_for_sports inside neuland.py with LangGraph interrupt().
 
@@ -38,4 +39,7 @@ PHASE_1_TOOLS = [
     *MOODLE_TOOLS,
 ]
 
-DEFAULT_TOOLS = PHASE_1_TOOLS
+DEFAULT_TOOLS = [
+    *PHASE_1_TOOLS,
+    *NOTES_TOOLS,
+]
