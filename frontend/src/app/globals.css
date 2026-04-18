@@ -1,3 +1,10 @@
+/* Phase 2 — Mission Control fonts */
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/700.css";
+
 /* CopilotKit brand fonts */
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300..800&family=Spline+Sans+Mono:wght@400;500;600&display=swap");
 
@@ -107,4 +114,52 @@ html {
 [data-copilotkit] button[data-slot="suggestion-pill"].opengenui-highlight {
   border-color: var(--cpk-mint-400);
   background: color-mix(in srgb, var(--cpk-mint-400) 15%, var(--background));
+}
+
+/* ─── Phase 2 — Mission Control ─────────────────────────────────────────── */
+
+:root {
+  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "Inter", sans-serif;
+  --color-accent: #AAFF00;
+  --color-bg: #0A0A0A;
+  --color-surface: rgba(255, 255, 255, 0.03);
+  --color-error: #FF4444;
+  --color-notes: #8B5CF6;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: #CCCCCC;
+  margin: 0;
+}
+
+* { box-sizing: border-box; }
+
+/* Custom scrollbar — dark, thin, lime thumb */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-accent);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #88CC00;
+}
+
+/* Scanline texture for chat panel */
+.scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.05) 2px,
+    rgba(0, 0, 0, 0.05) 4px
+  );
 }
