@@ -76,8 +76,9 @@ function ThiCard({ card }: { card: CardDef }) {
 
 function DataCard({ card }: { card: CardDef }) {
   const activeCard = useSceneStore((s) => s.activeCard)
+  const registeredCard = useSceneStore((s) => s.registeredCard)
   const lastToolTime = useSceneStore((s) => s.lastToolTime)
-  const isActive = activeCard === card.id
+  const isActive = activeCard === card.id || registeredCard === card.id
 
   const { scale, emissiveIntensity } = useSpring({
     scale: isActive ? 1.08 : 1.0,

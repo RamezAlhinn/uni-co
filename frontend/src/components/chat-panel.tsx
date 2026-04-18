@@ -41,7 +41,7 @@ function PromptPill({ prompt, onClick }: { prompt: string; onClick: () => void }
 }
 
 export default function ChatPanel() {
-  const { visibleMessages, appendMessage, isLoading } = useCopilotChat()
+  const { visibleMessages = [], messages = [], appendMessage, isLoading } = useCopilotChat()
   const isThinking = useSceneStore((s) => s.isThinking)
   const [input, setInput] = useState("")
   const [focused, setFocused] = useState(false)
@@ -49,29 +49,31 @@ export default function ChatPanel() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const timestampsRef = useRef<Map<number, string>>(new Map())
 
+  const renderedMessages = visibleMessages.length > 0 ? visibleMessages : (messages as unknown[])
+
   // Record timestamp for each new message
   useEffect(() => {
-    visibleMessages.forEach((_, i) => {
+    renderedMessages.forEach((_: unknown, i: number) => {
       if (!timestampsRef.current.has(i)) {
         const now = new Date()
         timestampsRef.current.set(i, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
       }
     })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [visibleMessages])
+  }, [renderedMessages])
 
-  const send = useCallback(() => {
+  const send = useCallback(async () => {
     const text = input.trim()
     if (!text) return
     setInput("")
-    appendMessage(new TextMessage({ content: text, role: Role.User }))
+    await appendMessage(new TextMessage({ content: text, role: Role.User }))
     if (textareaRef.current) textareaRef.current.style.height = "48px"
   }, [input, appendMessage])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      send()
+      void send()
     }
   }
 
@@ -82,7 +84,7 @@ export default function ChatPanel() {
     ta.style.height = `${ta.scrollHeight}px`
   }
 
-  const showEmpty = visibleMessages.length === 0
+  const showEmpty = renderedMessages.length === 0
   const hasInput = input.trim().length > 0
   const isDisabled = !hasInput || isLoading
 
@@ -178,15 +180,65 @@ export default function ChatPanel() {
                 <PromptPill
                   key={prompt}
                   prompt={prompt}
-                  onClick={() => appendMessage(new TextMessage({ content: prompt, role: Role.User }))}
+                  onClick={() => {
+                    void appendMessage(new TextMessage({ content: prompt, role: Role.User }))
+                  }}
                 />
               ))}
             </div>
           </div>
         ) : (
-          visibleMessages.map((msg, i) => {
-            const isUser = (msg as { role?: string }).role === Role.User
-            const content = "content" in msg ? String((msg as { content?: unknown }).content) : ""
+          renderedMessages.map((msg: unknown, i: number) => {
+            const role =
+              typeof msg === "object" && msg !== null && "role" in msg
+                ? String((msg as { role?: unknown }).role).toLowerCase()
+                : ""
+            const isUser = role === "user"
+
+            const contentValue =
+              typeof msg === "object" && msg !== null && "content" in msg
+                ? (msg as { content?: unknown }).content
+                : undefined
+
+            const content = (() => {
+              if (typeof contentValue === "string") return contentValue
+              if (Array.isArray(contentValue)) {
+                return contentValue
+                  .map((part) => {
+                    if (typeof part === "string") return part
+                    if (
+                      typeof part === "object" &&
+                      part !== null &&
+                      "text" in part &&
+                      typeof (part as { text?: unknown }).text === "string"
+                    ) {
+                      return (part as { text: string }).text
+                    }
+                    return ""
+                  })
+                  .join("\n")
+              }
+              if (typeof msg === "object" && msg !== null && "parts" in msg) {
+                const parts = (msg as { parts?: unknown }).parts
+                if (Array.isArray(parts)) {
+                  return parts
+                    .map((part) => {
+                      if (
+                        typeof part === "object" &&
+                        part !== null &&
+                        "text" in part &&
+                        typeof (part as { text?: unknown }).text === "string"
+                      ) {
+                        return (part as { text: string }).text
+                      }
+                      return ""
+                    })
+                    .join("\n")
+                }
+              }
+              return ""
+            })()
+
             const timestamp = timestampsRef.current.get(i) ?? ""
             return (
               <div
@@ -273,7 +325,9 @@ export default function ChatPanel() {
           }}
         />
         <button
-          onClick={send}
+          onClick={() => {
+            void send()
+          }}
           disabled={isDisabled}
           style={{
             width: 48,

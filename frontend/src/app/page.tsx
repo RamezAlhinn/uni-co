@@ -27,11 +27,11 @@ function KeyboardShortcuts() {
   const clearInterrupt = useSceneStore((s) => s.clearInterrupt)
 
   useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
+    const handleKey = async (e: KeyboardEvent) => {
       // Ctrl+1–5: fire demo prompts
       if (e.ctrlKey && DEMO_SHORTCUTS[e.key]) {
         e.preventDefault()
-        appendMessage(new TextMessage({ content: DEMO_SHORTCUTS[e.key], role: Role.User }))
+        await appendMessage(new TextMessage({ content: DEMO_SHORTCUTS[e.key], role: Role.User }))
         return
       }
       // Escape: close modal / clear interrupt
@@ -45,8 +45,11 @@ function KeyboardShortcuts() {
         // Don't prevent default
       }
     }
-    window.addEventListener("keydown", handleKey)
-    return () => window.removeEventListener("keydown", handleKey)
+    const wrapped = (e: KeyboardEvent) => {
+      void handleKey(e)
+    }
+    window.addEventListener("keydown", wrapped)
+    return () => window.removeEventListener("keydown", wrapped)
   }, [appendMessage, clearInterrupt])
 
   return null

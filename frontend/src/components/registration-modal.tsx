@@ -41,6 +41,7 @@ const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true"
 
 export default function RegistrationModal() {
   const setActiveCard = useSceneStore((s) => s.setActiveCard)
+  const setRegisteredCard = useSceneStore((s) => s.setRegisteredCard)
   const clearInterrupt = useSceneStore((s) => s.clearInterrupt)
   const setInterrupt = useSceneStore((s) => s.setInterrupt)
   const interruptPayload = useSceneStore((s) => s.interruptPayload) as RegistrationPayload | null
@@ -65,7 +66,7 @@ export default function RegistrationModal() {
   }, [interruptPayload])
 
   useInterrupt<RegistrationPayload>({
-    agentId: "uni_co",
+    agentId: "default",
     enabled: (event: InterruptEvent<RegistrationPayload>) =>
       event.value?.action === "confirm_email" || event.value?.action === "open_url",
     render: ({ event, resolve }) => {
@@ -100,7 +101,10 @@ export default function RegistrationModal() {
       }
 
       // Step 3: after 300ms more → sports card turns lime
-      setTimeout(() => setActiveCard("sports"), 300)
+      setTimeout(() => {
+        setActiveCard("sports")
+        setRegisteredCard("sports")
+      }, 300)
 
       // Step 4: after 1500ms more → close modal
       setTimeout(() => {

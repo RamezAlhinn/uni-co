@@ -36,7 +36,15 @@ export const useGenerativeUIExamples = () => {
       sport_title: z.string().describe("Name of the sport"),
     }),
     render: ({ respond, status, args }) => (
-      <EmailConfirmation respond={respond} status={status} {...args} />
+      <EmailConfirmation
+        respond={respond}
+        status={status}
+        to={args?.to ?? ""}
+        from_address={args?.from_address ?? ""}
+        subject={args?.subject ?? ""}
+        body={args?.body ?? ""}
+        sport_title={args?.sport_title ?? ""}
+      />
     ),
   });
 

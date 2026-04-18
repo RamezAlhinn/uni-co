@@ -109,27 +109,23 @@ function ActionButton({
 const demonstrationCatalogRenderers: CatalogRenderers<DemonstrationCatalogDefinitions> =
   {
     Title: ({ props }) => {
-      const Tag = (
-        props.level === "h1" ? "h1" : props.level === "h3" ? "h3" : "h2"
-      ) as keyof JSX.IntrinsicElements;
+      const level =
+        props.level === "h1" ? "h1" : props.level === "h3" ? "h3" : "h2";
       const sizes: Record<string, string> = {
         h1: "1.75rem",
         h2: "1.25rem",
         h3: "1rem",
       };
-      return (
-        <Tag
-          style={{
-            margin: 0,
-            fontWeight: 600,
-            fontSize: sizes[props.level ?? "h2"],
-            color: c.cardFg,
-            letterSpacing: "-0.01em",
-          }}
-        >
-          {props.text}
-        </Tag>
-      );
+      const sharedStyle: React.CSSProperties = {
+        margin: 0,
+        fontWeight: 600,
+        fontSize: sizes[level],
+        color: c.cardFg,
+        letterSpacing: "-0.01em",
+      };
+      if (level === "h1") return <h1 style={sharedStyle}>{props.text}</h1>;
+      if (level === "h3") return <h3 style={sharedStyle}>{props.text}</h3>;
+      return <h2 style={sharedStyle}>{props.text}</h2>;
     },
 
     // Text: removed — use the basic catalog's Text (supports DynamicStringSchema

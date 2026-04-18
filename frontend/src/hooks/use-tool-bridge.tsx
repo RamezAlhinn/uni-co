@@ -1,6 +1,7 @@
 "use client"
 
 import { useCopilotAction } from "@copilotkit/react-core"
+import { useEffect, useRef } from "react"
 import { useSceneStore } from "@/lib/scene-store"
 import { TOOL_TO_CARD, type ToolName } from "@/lib/agent-events"
 import ToolCallCard from "@/components/tool-call-card"
@@ -18,6 +19,14 @@ function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }
   const setThinking = useSceneStore((s) => s.setThinking)
   const setLastToolTime = useSceneStore((s) => s.setLastToolTime)
   const addToolHistory = useSceneStore((s) => s.addToolHistory)
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const recordedTerminalRef = useRef(false)
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current)
+    }
+  }, [])
 
   useCopilotAction({
     name: toolName,
@@ -29,30 +38,38 @@ function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }
       setLastToolTime(toolName, new Date())
       return undefined
     },
-    render: ({ args, result, status }) => {
+    render: ({ args, result, status }: { args: unknown; result: unknown; status: string }) => {
       const isRunning = status === "inProgress" || status === "executing"
       const isDone = status === "complete"
+      const isTerminal = !isRunning
+      const cardStatus = isRunning ? "running" : isDone ? "success" : "error"
 
-      if (isDone) {
+      if (isRunning) {
+        recordedTerminalRef.current = false
+      }
+
+      if (isTerminal && !recordedTerminalRef.current) {
+        recordedTerminalRef.current = true
         addToolHistory({
           id: crypto.randomUUID(),
           tool: toolName,
           duration_ms: 0,
-          status: "success",
+          status: isDone ? "success" : "error",
           timestamp: new Date(),
           input: args,
           output: result,
         })
         setThinking(false)
-        setTimeout(() => setActiveCard(null), 2000)
+        if (resetTimerRef.current) clearTimeout(resetTimerRef.current)
+        resetTimerRef.current = setTimeout(() => setActiveCard(null), 2000)
       }
 
       return (
         <ToolCallCard
           toolName={toolName}
-          status={isRunning ? "running" : "success"}
+          status={cardStatus}
           input={args}
-          output={isDone ? result : undefined}
+          output={isTerminal ? result : undefined}
           index={index}
         />
       ) as unknown as string

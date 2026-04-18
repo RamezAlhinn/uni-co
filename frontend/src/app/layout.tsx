@@ -20,6 +20,13 @@ export default function RootLayout({
           type="image/svg+xml"
           href="/uni-co-mark.svg"
         />
+        {/* Google Fonts — must be in <head>, not CSS @import, to avoid PostCSS ordering errors */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300..800&family=Spline+Sans+Mono:wght@400;500;600&display=swap"
+        />
       </head>
       <body className={`antialiased`}>
         <ThemeProvider>

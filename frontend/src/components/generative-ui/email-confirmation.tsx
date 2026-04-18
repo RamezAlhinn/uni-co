@@ -11,7 +11,7 @@ interface EmailConfirmationProps {
   subject: string;
   body: string;
   sport_title: string;
-  status: "inProgress" | "complete";
+  status: "inProgress" | "executing" | "complete";
   respond?: (response: {
     approved: boolean;
     to: string;
