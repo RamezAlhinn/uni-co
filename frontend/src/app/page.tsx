@@ -1,18 +1,62 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { useEffect } from "react"
+import { useCopilotChat } from "@copilotkit/react-core"
+import { Role, TextMessage } from "@copilotkit/runtime-client-gql"
 import Header from "@/components/header"
 import ActivityFeed from "@/components/activity-feed"
+import { useSceneStore } from "@/lib/scene-store"
 
 // ssr:false — these components use CopilotKit/Three.js hooks that require browser context
 const CampusScene = dynamic(() => import("@/components/campus-scene"), { ssr: false })
 const ChatPanel = dynamic(() => import("@/components/chat-panel"), { ssr: false })
 const RegistrationModal = dynamic(() => import("@/components/registration-modal"), { ssr: false })
 
+const DEMO_SHORTCUTS: Record<string, string> = {
+  "1": "Was gibt es heute in der Mensa?",
+  "2": "Welche Sportkurse gibt es am Donnerstag?",
+  "3": "List my Moodle courses",
+  "4": "Melde mich für Volleyball am Donnerstag an",
+  "5": "Was sind meine nächsten Deadlines?",
+}
+
+// Must be a child of CopilotKit provider (rendered by page layout)
+function KeyboardShortcuts() {
+  const { appendMessage } = useCopilotChat()
+  const clearInterrupt = useSceneStore((s) => s.clearInterrupt)
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      // Ctrl+1–5: fire demo prompts
+      if (e.ctrlKey && DEMO_SHORTCUTS[e.key]) {
+        e.preventDefault()
+        appendMessage(new TextMessage({ content: DEMO_SHORTCUTS[e.key], role: Role.User }))
+        return
+      }
+      // Escape: close modal / clear interrupt
+      if (e.key === "Escape") {
+        clearInterrupt()
+        return
+      }
+      // Ctrl+R: reset (reload page, clearing state)
+      if (e.ctrlKey && e.key === "r") {
+        // Let the browser handle Ctrl+R naturally — clears all in-memory state
+        // Don't prevent default
+      }
+    }
+    window.addEventListener("keydown", handleKey)
+    return () => window.removeEventListener("keydown", handleKey)
+  }, [appendMessage, clearInterrupt])
+
+  return null
+}
+
 export default function Page() {
   return (
     <>
       <RegistrationModal />
+      <KeyboardShortcuts />
       <div
         style={{
           display: "flex",
@@ -62,5 +106,6 @@ export default function Page() {
     </>
   )
 }
+
 
 
