@@ -14,7 +14,7 @@ from typing import Any
 from langchain.tools import tool, ToolRuntime
 from langchain_core.messages import SystemMessage
 from langchain_core.tools import tool as lc_tool
-from langchain_openai import ChatOpenAI
+from langchain_aws import ChatBedrockConverse
 
 from copilotkit import a2ui
 
@@ -65,7 +65,7 @@ def generate_a2ui(runtime: ToolRuntime[Any]) -> str:
 
     prompt = context_text
 
-    model = ChatOpenAI(model="gpt-4.1")
+    model = ChatBedrockConverse(model="eu.anthropic.claude-sonnet-4-20250514-v1:0", temperature=0)
     model_with_tool = model.bind_tools(
         [render_a2ui],
         tool_choice="render_a2ui",
