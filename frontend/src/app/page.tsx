@@ -1,21 +1,39 @@
-"use client";
+"use client"
 
-import { ExampleLayout } from "@/components/example-layout";
-import { ExampleCanvas } from "@/components/example-canvas";
-import { useGenerativeUIExamples, useExampleSuggestions } from "@/hooks";
+import dynamic from "next/dynamic"
+import Header from "@/components/header"
+import ActivityFeed from "@/components/activity-feed"
 
-import { CopilotChat } from "@copilotkit/react-core/v2";
+// ssr:false — these components use CopilotKit/Three.js hooks that require browser context
+const CampusScene = dynamic(() => import("@/components/campus-scene"), { ssr: false })
+const ChatPanel = dynamic(() => import("@/components/chat-panel"), { ssr: false })
+const RegistrationModal = dynamic(() => import("@/components/registration-modal"), { ssr: false })
 
-export default function HomePage() {
-  useGenerativeUIExamples();
-  useExampleSuggestions();
-
+export default function Page() {
   return (
-    <ExampleLayout
-      chatContent={
-        <CopilotChat input={{ disclaimer: () => null, className: "pb-6" }} />
-      }
-      appContent={<ExampleCanvas />}
-    />
-  );
+    <>
+      <RegistrationModal />
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          height: "100vh",
+          overflow: "hidden",
+          background: "#050510",
+        }}
+      >
+        <Header />
+        <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+          <div style={{ width: "40%", height: "100%", overflow: "hidden" }}>
+            <ChatPanel />
+          </div>
+          <div style={{ width: "60%", height: "100%" }}>
+            <CampusScene />
+          </div>
+        </div>
+        <ActivityFeed />
+      </div>
+    </>
+  )
 }
+
