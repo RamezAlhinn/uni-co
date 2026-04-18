@@ -247,6 +247,9 @@ loading the app fresh.
 
 **Backend — Logseq Notes Tools:**
 
+> **Hackathon MVP**: FR-010–013 are BONUS scope — implement only after all CRITICAL tasks
+> pass. These are the first to cut if behind schedule. See tasks.md cut order.
+
 - **FR-010**: The system MUST implement five tools in `agent/notes_tools.py`:
   `search_notes`, `read_note`, `get_todos`, `get_recent_notes`,
   `get_tagged_notes`.
@@ -259,6 +262,9 @@ loading the app fresh.
 
 **Backend — MCP Web Tools:**
 
+> **Hackathon MVP**: FR-014–015 are BONUS scope — implement only after B1, B2, B3 pass.
+> Cut before notes tools if running short on time. See tasks.md cut order.
+
 - **FR-014**: The system MUST wire at least the following MCP servers into
   `web_agent` via `langchain-mcp-adapters`: YouTube Transcript, Brave Search
   (requires `BRAVE_API_KEY`), Wikipedia, arXiv, Fetch.
@@ -269,9 +275,12 @@ loading the app fresh.
 
 - **FR-016**: The `/chat` SSE endpoint MUST emit structured events with types:
   `tool_start`, `tool_end`, `tool_error`, `interrupt`, `thinking`, `done`.
+  *(Phase 1 dev endpoint only. Phase 2 CopilotKit integration uses the LangGraph CLI
+  AG-UI stream at port 8123 exclusively — `agent/server.py` is NOT modified in Phase 2.)*
 - **FR-017**: The `interrupt` event payload MUST include: `action`,
   `sport_title`, `weekday`, `startTime`, `endTime`, `location`, and either
   `to` + `subject` + `draft` (for email) or `url` (for link).
+  *(Delivered via LangGraph AG-UI interrupt protocol, not FastAPI SSE.)*
 
 **Frontend — Layout:**
 
@@ -317,11 +326,11 @@ loading the app fresh.
 
 **Frontend — Activity Feed:**
 
-- **FR-032**: The activity feed MUST display a horizontal scrolling strip of
+- **FR-032**: The activity feed SHOULD display a horizontal scrolling strip of
   pill-shaped tool call history entries showing tool name, status dot,
-  duration, and time.
-- **FR-033**: Clicking a pill MUST open a bottom-sheet drawer (300px height)
-  showing full input/output JSON with syntax highlighting.
+  duration, and time. *(Bonus feature — implement only after all CRITICAL tasks pass.)*
+- **FR-033**: Clicking a pill SHOULD open a bottom-sheet drawer (300px height)
+  showing full input/output JSON with syntax highlighting. *(Bonus feature — depends on FR-032.)*
 
 **Frontend — State:**
 

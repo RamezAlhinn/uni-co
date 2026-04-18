@@ -19,7 +19,7 @@ from the CopilotKit template into the "Mission Control" split-panel UI with Thre
 ## Technical Context
 
 **Language/Version**: Python 3.12 (backend), TypeScript / Node 20+ (frontend)  
-**Primary Dependencies**: langgraph-supervisor, langchain-aws, playwright, fastapi (backend); Next.js 16, CopilotKit v1.56.2 / v2 API, three.js 0.175.0, @react-three/fiber v9, @react-three/drei v10, framer-motion v11, zustand v5 (frontend)  
+**Primary Dependencies**: langgraph-supervisor, langchain-aws, playwright, fastapi (backend); Next.js 16, CopilotKit v1.56.2 / v2 API, three.js 0.128.0 (r128), @react-three/fiber v8.x (8.17.10), @react-three/drei v9.x (9.122.0), framer-motion v11, zustand v5 (frontend)  
 **Storage**: InMemorySaver (demo), ~/.uni-co/moodle_state.json (Playwright session cache)  
 **Testing**: `python -m agent "..."` smoke tests (backend); `npm run build` + manual visual check (frontend)  
 **Target Platform**: macOS/Windows dev machine for demo; ECS Fargate for deployment  
@@ -138,16 +138,16 @@ Run all from `frontend/` directory. Order matters — install Three.js BEFORE fi
 cd frontend
 
 # 1. Three.js core (install first — fiber peer-depends on it)
-npm install three@0.175.0 @types/three@0.175.0
-# WHY: 3D campus scene. r175 confirmed compatible with fiber v9.
-# NOTE: Constitution invariant (r128) is AMENDED — see research.md R002.
+npm install three@0.128.0 @types/three
+# WHY: 3D campus scene. r128 confirmed working with fiber v8 + React 19 via legacy-peer-deps.
+# NOTE: Constitution §V pins these exact versions — do NOT upgrade three without matching fiber+drei.
 
 # 2. React Three Fiber (renderer for Three.js in React)
-npm install @react-three/fiber@9.6.0
-# WHY: JSX bindings for Three.js. v9 requires three r0.151+, React 18+/19.
+npm install @react-three/fiber@8.17.10
+# WHY: JSX bindings for Three.js. v8.x requires three r128; fiber v9 requires three>=r154 (incompatible).
 
 # 3. Drei (Three.js helpers: RoundedBox, Text, OrbitControls)
-npm install @react-three/drei@10.7.7
+npm install @react-three/drei@9.122.0
 # WHY: RoundedBox for data cards, Text for labels, OrbitControls for camera.
 
 # 4. React Spring Three (spring animations in Three.js scene)

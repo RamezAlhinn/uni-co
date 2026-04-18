@@ -116,9 +116,9 @@ MAJOR constitution revision and explicit approval by both team members.
 | LangGraph CLI port | `8123` | Breaks CopilotKit `AGENT_URL` config |
 | Next.js port | `3000` | Breaks all frontend references |
 | FastAPI port | `8000` | Breaks all API client configs |
-| Three.js version | `0.128.0` (r128) | Breaks CopilotKit transitive dep |
-| @react-three/fiber | `v8.x` | Three r128 compatibility |
-| @react-three/drei | `v9.x` | Three r128 compatibility |
+| Three.js version | `0.128.0` (r128) | Breaks shader/geometry API; fiber+drei must match |
+| @react-three/fiber | `v8.x` (8.17.10) | Must match Three r128; fiber v9 requires three>=0.154 |
+| @react-three/drei | `v9.x` (9.122.0) | Must match fiber v8; drei v10 requires fiber v9 |
 | CopilotKit route | `src/app/api/copilotkit/` | DO NOT MODIFY |
 | Bedrock region | `eu-central-1` | Breaks EU data residency |
 
