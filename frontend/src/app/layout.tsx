@@ -14,11 +14,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <title>CopilotKit</title>
+        <title>Uni-Co — THI Assistant</title>
         <link
           rel="icon"
           type="image/svg+xml"
-          href="/copilotkit-logo-mark.svg"
+          href="/uni-co-mark.svg"
         />
       </head>
       <body className={`antialiased`}>

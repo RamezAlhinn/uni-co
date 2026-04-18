@@ -43,8 +43,8 @@ export function ExampleLayout({ chatContent, appContent }: ExampleLayoutProps) {
       >
         <div className="shrink-0 pt-6 pl-6 pb-2 max-lg:pl-4 max-lg:pt-4">
           <img
-            src="/copilotkit-logo.svg"
-            alt="CopilotKit"
+            src="/uni-co-logo.svg"
+            alt="Uni-Co"
             className="h-7 dark:invert"
           />
         </div>

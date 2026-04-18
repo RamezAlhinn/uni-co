@@ -15,6 +15,7 @@ from langchain_core.tools import tool
 
 from .moodle_tools import MOODLE_TOOLS
 from .neuland import NEULAND_TOOLS
+from .sports_registration import SPORTS_REGISTRATION_TOOLS
 
 
 @tool
@@ -34,6 +35,7 @@ PHASE_1_TOOLS = [
     *PHASE_0_TOOLS,
     *NEULAND_TOOLS,
     *MOODLE_TOOLS,
+    *SPORTS_REGISTRATION_TOOLS,
 ]
 
 DEFAULT_TOOLS = PHASE_1_TOOLS

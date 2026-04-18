@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(uv sync *)"
+      "Bash(uv sync *)",
+      "Bash(git commit -m ' *)"
     ],
     "additionalDirectories": [
       "/Users/User/git/uni-co/THI_CoPilot_Feasibility_Report"

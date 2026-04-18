@@ -17,12 +17,30 @@ import {
   BarChartProps,
 } from "@/components/generative-ui/charts/bar-chart";
 import { MeetingTimePicker } from "@/components/generative-ui/meeting-time-picker";
+import { EmailConfirmation } from "@/components/generative-ui/email-confirmation";
 import { ToolReasoning } from "@/components/tool-rendering";
 
 export const useGenerativeUIExamples = () => {
   const { theme, setTheme } = useTheme();
 
-  // Human-in-the-Loop (frontend tool requiring user decision)
+  // HiTL: sports registration email approval
+  useHumanInTheLoop({
+    name: "confirm_sports_email",
+    description:
+      "Show the drafted sports registration email to the user and wait for approval before sending.",
+    parameters: z.object({
+      to: z.string().describe("Recipient email address"),
+      from_address: z.string().describe("Sender email address"),
+      subject: z.string().describe("Email subject line"),
+      body: z.string().describe("Full email body"),
+      sport_title: z.string().describe("Name of the sport"),
+    }),
+    render: ({ respond, status, args }) => (
+      <EmailConfirmation respond={respond} status={status} {...args} />
+    ),
+  });
+
+  // HiTL: generic meeting scheduler (kept from template)
   useHumanInTheLoop({
     name: "scheduleTime",
     description: "Use human-in-the-loop to schedule a meeting with the user.",
@@ -30,16 +48,14 @@ export const useGenerativeUIExamples = () => {
       reasonForScheduling: z
         .string()
         .describe("Reason for scheduling, very brief - 5 words."),
-      meetingDuration: z
-        .number()
-        .describe("Duration of the meeting in minutes"),
+      meetingDuration: z.number().describe("Duration of the meeting in minutes"),
     }),
-    render: ({ respond, status, args }) => {
-      return <MeetingTimePicker status={status} respond={respond} {...args} />;
-    },
+    render: ({ respond, status, args }) => (
+      <MeetingTimePicker status={status} respond={respond} {...args} />
+    ),
   });
 
-  // Controlled Generative UI (frontend-defined chart components)
+  // Controlled Generative UI
   useComponent({
     name: "pieChart",
     description: "Controlled Generative UI that displays data as a pie chart.",
@@ -54,12 +70,8 @@ export const useGenerativeUIExamples = () => {
     render: BarChart,
   });
 
-  // Default Tool Rendering (backend tool UI)
-  const ignoredTools = [
-    "render_a2ui", // Rendered by A2UI streaming, not as a tool card
-    "generate_a2ui", // Legacy: rendered by A2UI, not as a tool card
-    "log_a2ui_event", // Internal A2UI event tracker
-  ];
+  // Default tool card renderer
+  const ignoredTools = ["render_a2ui", "generate_a2ui", "log_a2ui_event"];
   useDefaultRenderTool({
     render: ({ name, status, parameters }) => {
       if (ignoredTools.includes(name)) return <></>;
@@ -67,7 +79,7 @@ export const useGenerativeUIExamples = () => {
     },
   });
 
-  // Frontend Tools (direct frontend state manipulation)
+  // Frontend tool: toggle theme
   useFrontendTool(
     {
       name: "toggleTheme",
