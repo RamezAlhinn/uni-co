@@ -6,8 +6,8 @@ import { TOOL_TO_CARD, type ToolName } from "@/lib/agent-events"
 import ToolCallCard from "@/components/tool-call-card"
 
 const OBSERVED_TOOLS: ToolName[] = [
-  "get_mensa_menu", "get_sports_offerings", "register_for_sports",
-  "get_moodle_courses", "get_moodle_assignments", "get_moodle_calendar",
+  "get_mensa_menu", "get_university_sports", "register_for_sports",
+  "get_moodle_courses", "get_moodle_upcoming_deadlines", "get_moodle_course_content",
   "search_notes", "read_note", "get_todos", "get_recent_notes",
   "get_tagged_notes", "get_server_time",
 ]

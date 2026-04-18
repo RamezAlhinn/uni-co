@@ -1,6 +1,6 @@
 export type ToolName =
-  | "get_mensa_menu" | "get_sports_offerings" | "register_for_sports"
-  | "get_moodle_courses" | "get_moodle_assignments" | "get_moodle_calendar"
+  | "get_mensa_menu" | "get_university_sports" | "register_for_sports"
+  | "get_moodle_courses" | "get_moodle_upcoming_deadlines" | "get_moodle_course_content"
   | "search_notes" | "read_note" | "get_todos" | "get_recent_notes" | "get_tagged_notes"
   | "get_server_time"
 
@@ -27,11 +27,11 @@ export type ToolHistoryEntry = {
 
 export const TOOL_TO_CARD: Record<ToolName, SceneCard> = {
   get_mensa_menu: "mensa",
-  get_sports_offerings: "sports",
+  get_university_sports: "sports",
   register_for_sports: "sports",
   get_moodle_courses: "moodle",
-  get_moodle_assignments: "moodle",
-  get_moodle_calendar: "moodle",
+  get_moodle_upcoming_deadlines: "moodle",
+  get_moodle_course_content: "moodle",
   search_notes: "notes",
   read_note: "notes",
   get_todos: "notes",
