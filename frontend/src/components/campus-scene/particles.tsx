@@ -4,17 +4,17 @@ import * as THREE from "three"
 import { useSceneStore } from "@/lib/scene-store"
 import type { SceneCard } from "@/lib/agent-events"
 
-const AMBIENT_COUNT = 150
+const AMBIENT_COUNT = 80
 const FLOW_COUNT = 40
 const FLOW_FRAMES = 60
 
 const CARD_POSITIONS: Record<SceneCard, [number, number, number]> = {
-  mensa:  [-5, 2, 3],
-  sports: [5, 2, 3],
-  moodle: [5, 3, -3],
-  events: [-5, 3, -2],
-  notes:  [0, 4.5, 4],
-  thi:    [-1, 5, -5],
+  mensa:  [-4.5, 2.0, 4.0],
+  sports: [4.5, 1.8, 3.5],
+  moodle: [5.5, 3.0, -1.0],
+  events: [-5.0, 3.5, 0.5],
+  notes:  [-1.0, 4.8, 3.0],
+  thi:    [2.0, 5.5, -4.0],
 }
 
 const ORIGIN: [number, number, number] = [0, 1.5, 0]
@@ -33,9 +33,9 @@ export default function Particles() {
     for (let i = 0; i < AMBIENT_COUNT; i++) {
       positions[i * 3 + 0] = (Math.random() - 0.5) * 20
       positions[i * 3 + 1] = Math.random() * 6
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 20
-      velocities[i * 3 + 0] = (Math.random() - 0.5) * 0.004
-      velocities[i * 3 + 1] = Math.random() * 0.008 + 0.003
+      positions[i * 3 + 0] = (Math.random() - 0.5) * 16
+      positions[i * 3 + 1] = Math.random() * 6
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 16
       velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.004
       opacities[i] = 0.2 + Math.random() * 0.4
       sizes[i] = 0.02 + Math.random() * 0.02
@@ -87,8 +87,8 @@ export default function Particles() {
         ambientData.positions[i * 3 + 2] += ambientData.velocities[i * 3 + 2] + Math.cos(t * 0.3 + ambientData.driftPhase[i]) * 0.001
         if (ambientData.positions[i * 3 + 1] > 6) {
           ambientData.positions[i * 3 + 1] = 0
-          ambientData.positions[i * 3 + 0] = (Math.random() - 0.5) * 20
-          ambientData.positions[i * 3 + 2] = (Math.random() - 0.5) * 20
+          ambientData.positions[i * 3 + 0] = (Math.random() - 0.5) * 16
+          ambientData.positions[i * 3 + 2] = (Math.random() - 0.5) * 16
         }
         const s = ambientData.sizes[i]
         dummy.position.set(

@@ -19,7 +19,7 @@ function GroundVignette() {
     const ctx = canvas.getContext("2d")!
     const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 320)
     gradient.addColorStop(0, "rgba(0,0,0,0)")
-    gradient.addColorStop(1, "rgba(10,10,10,0.85)")
+    gradient.addColorStop(1, "rgba(30,38,52,0.7)")
     ctx.fillStyle = gradient
     ctx.fillRect(0, 0, 512, 512)
     return new THREE.CanvasTexture(canvas)
@@ -39,9 +39,9 @@ function TransparentGrid() {
   const grid = useMemo(() => {
     const g = new THREE.GridHelper(24, 24)
     const mat = g.material as THREE.LineBasicMaterial
-    mat.color.set("#AAFF00")
+    mat.color.set("#7abf8d")
     mat.transparent = true
-    mat.opacity = 0.035
+    mat.opacity = 0.02
     mat.vertexColors = false
     return g
   }, [])
@@ -53,23 +53,24 @@ export default function Scene() {
     <Canvas
       shadows
       gl={{ antialias: true }}
-      camera={{ position: [10, 5, 12], fov: 38 }}
+      camera={{ position: [8, 4.5, 10], fov: 40 }}
     >
-      {/* Slightly blue-tinted dark fog — architectural depth */}
-      <fog attach="fog" args={["#050508", 15, 35]} />
+      <color attach="background" args={["#1a2030"]} />
+      {/* Soft dusk fog for depth without crushing contrast */}
+      <fog attach="fog" args={["#232b3a", 20, 48]} />
       <Lights />
       <Building />
       <DataCards />
       <Particles />
       <CameraRig />
 
-      {/* Stars — true night sky backdrop */}
-      <Stars radius={50} depth={50} count={300} factor={4} saturation={0} fade speed={0.5} />
+      {/* Stars — white only, wide distribution */}
+      <Stars radius={60} depth={50} count={400} factor={3} saturation={0} fade speed={0.4} />
 
       {/* Ground plane — large reflective dark surface */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color="#0a0a0a" roughness={0.8} metalness={0.2} />
+        <meshStandardMaterial color="#1f2735" roughness={0.72} metalness={0.22} />
       </mesh>
 
       {/* Subtle transparent grid */}

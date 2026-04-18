@@ -1,7 +1,6 @@
-"use client"
+﻿"use client"
 
-import { useCopilotChat } from "@copilotkit/react-core"
-import { Role, TextMessage } from "@copilotkit/runtime-client-gql"
+import { useAgent } from "@copilotkit/react-core/v2"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRef, useState, useEffect, useCallback } from "react"
 import ToolBridge from "@/hooks/use-tool-bridge"
@@ -40,38 +39,62 @@ function PromptPill({ prompt, onClick }: { prompt: string; onClick: () => void }
   )
 }
 
+type AgentMessage = {
+  id: string
+  role: string
+  content?: string | unknown[]
+  toolCalls?: unknown[]
+}
+
 export default function ChatPanel() {
-  const { visibleMessages = [], appendMessage, isLoading } = useCopilotChat()
+  const { agent } = useAgent()
   const isThinking = useSceneStore((s) => s.isThinking)
   const [input, setInput] = useState("")
   const [focused, setFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const timestampsRef = useRef<Map<number, string>>(new Map())
+  const timestampsRef = useRef<Map<string, string>>(new Map())
 
-  // Record timestamp for each new message
+  const agentMessages = (agent?.messages ?? []) as AgentMessage[]
+  const renderedMessages = agentMessages.filter((m) => {
+    if (m.role === "user") return true
+    if (m.role === "assistant" && typeof m.content === "string" && m.content.trim()) return true
+    return false
+  })
+
+  const isLoading = agent?.isRunning ?? false
+
   useEffect(() => {
-    visibleMessages.forEach((_: unknown, i: number) => {
-      if (!timestampsRef.current.has(i)) {
+    renderedMessages.forEach((m) => {
+      if (!timestampsRef.current.has(m.id)) {
         const now = new Date()
-        timestampsRef.current.set(i, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
+        timestampsRef.current.set(m.id, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
       }
     })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [visibleMessages])
+  }, [renderedMessages])
 
-  const send = useCallback(async () => {
+  const send = useCallback(() => {
     const text = input.trim()
     if (!text) return
     setInput("")
-    await appendMessage(new TextMessage({ content: text, role: Role.User }))
+    agent?.addMessage({ id: crypto.randomUUID(), role: "user", content: text })
+    agent?.runAgent()
     if (textareaRef.current) textareaRef.current.style.height = "48px"
-  }, [input, appendMessage])
+  }, [input, agent])
+
+  const sendPrompt = useCallback(
+    (text: string) => {
+      agent?.addMessage({ id: crypto.randomUUID(), role: "user", content: text })
+      agent?.runAgent()
+    },
+    [agent],
+  )
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      void send()
+      send()
     }
   }
 
@@ -82,7 +105,7 @@ export default function ChatPanel() {
     ta.style.height = `${ta.scrollHeight}px`
   }
 
-  const showEmpty = visibleMessages.length === 0
+  const showEmpty = renderedMessages.length === 0
   const hasInput = input.trim().length > 0
   const isDisabled = !hasInput || isLoading
 
@@ -97,10 +120,8 @@ export default function ChatPanel() {
         overflow: "hidden",
       }}
     >
-      {/* ToolBridge — wires CopilotKit tool events to Zustand */}
       <ToolBridge />
 
-      {/* Progress bar — 2px lime, animates width 0→100% */}
       <AnimatePresence>
         {(isLoading || isThinking) && (
           <motion.div
@@ -121,7 +142,6 @@ export default function ChatPanel() {
         )}
       </AnimatePresence>
 
-      {/* Messages */}
       <div
         className="chat-scroll"
         style={{
@@ -175,72 +195,19 @@ export default function ChatPanel() {
               }}
             >
               {SUGGESTED_PROMPTS.map((prompt) => (
-                <PromptPill
-                  key={prompt}
-                  prompt={prompt}
-                  onClick={() => {
-                    void appendMessage(new TextMessage({ content: prompt, role: Role.User }))
-                  }}
-                />
+                <PromptPill key={prompt} prompt={prompt} onClick={() => sendPrompt(prompt)} />
               ))}
             </div>
           </div>
         ) : (
-          visibleMessages.map((msg: unknown, i: number) => {
-            const role =
-              typeof msg === "object" && msg !== null && "role" in msg
-                ? String((msg as { role?: unknown }).role).toLowerCase()
-                : ""
-            const isUser = role === "user"
+          renderedMessages.map((msg) => {
+            const isUser = msg.role === "user"
+            const content = typeof msg.content === "string" ? msg.content : ""
+            const timestamp = timestampsRef.current.get(msg.id) ?? ""
 
-            const contentValue =
-              typeof msg === "object" && msg !== null && "content" in msg
-                ? (msg as { content?: unknown }).content
-                : undefined
-
-            const content = (() => {
-              if (typeof contentValue === "string") return contentValue
-              if (Array.isArray(contentValue)) {
-                return contentValue
-                  .map((part) => {
-                    if (typeof part === "string") return part
-                    if (
-                      typeof part === "object" &&
-                      part !== null &&
-                      "text" in part &&
-                      typeof (part as { text?: unknown }).text === "string"
-                    ) {
-                      return (part as { text: string }).text
-                    }
-                    return ""
-                  })
-                  .join("\n")
-              }
-              if (typeof msg === "object" && msg !== null && "parts" in msg) {
-                const parts = (msg as { parts?: unknown }).parts
-                if (Array.isArray(parts)) {
-                  return parts
-                    .map((part) => {
-                      if (
-                        typeof part === "object" &&
-                        part !== null &&
-                        "text" in part &&
-                        typeof (part as { text?: unknown }).text === "string"
-                      ) {
-                        return (part as { text: string }).text
-                      }
-                      return ""
-                    })
-                    .join("\n")
-                }
-              }
-              return ""
-            })()
-
-            const timestamp = timestampsRef.current.get(i) ?? ""
             return (
               <div
-                key={i}
+                key={msg.id}
                 style={{
                   display: "flex",
                   flexDirection: "column",
@@ -285,7 +252,6 @@ export default function ChatPanel() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
       <div
         style={{
           padding: "12px 16px 16px",
@@ -323,9 +289,7 @@ export default function ChatPanel() {
           }}
         />
         <button
-          onClick={() => {
-            void send()
-          }}
+          onClick={send}
           disabled={isDisabled}
           style={{
             width: 48,

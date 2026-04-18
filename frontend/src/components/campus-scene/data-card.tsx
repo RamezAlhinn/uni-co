@@ -26,12 +26,12 @@ const CARD_ICONS: Record<SceneCard, string> = {
 }
 
 const CARDS: CardDef[] = [
-  { id: "mensa",  position: [-5, 2, 3],   rotation: [0, 0.3, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
-  { id: "sports", position: [5, 2, 3],    rotation: [0, -0.3, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
-  { id: "moodle", position: [5, 3, -3],   rotation: [0, -0.5, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.92 },
-  { id: "events", position: [-5, 3, -2],  rotation: [0, 0.5, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.94 },
-  { id: "notes",  position: [0, 4.5, 4],  rotation: [-0.1, 0, 0],   borderColor: "#8B5CF6", glowColor: "#8B5CF6", depthScale: 0.88 },
-  { id: "thi",    position: [-1, 5, -5],  rotation: [0.2, 0, 0],    borderColor: "#FF4444", glowColor: "#FF4444", depthScale: 0.70 },
+  { id: "mensa",  position: [-4.5, 2.0, 4.0],  rotation: [0, 0.25, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "sports", position: [4.5, 1.8, 3.5],   rotation: [0, -0.25, 0],  borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "moodle", position: [5.5, 3.0, -1.0],  rotation: [0, -0.6, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.92 },
+  { id: "events", position: [-5.0, 3.5, 0.5],  rotation: [0, 0.6, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.94 },
+  { id: "notes",  position: [-1.0, 4.8, 3.0],  rotation: [-0.1, 0.1, 0], borderColor: "#8B5CF6", glowColor: "#8B5CF6", depthScale: 0.88 },
+  { id: "thi",    position: [2.0, 5.5, -4.0],  rotation: [0.3, -0.2, 0], borderColor: "#FF4444", glowColor: "#FF4444", depthScale: 0.65 },
 ]
 
 // Card dimensions
@@ -55,26 +55,24 @@ function getLastCardTime(cardId: SceneCard, lastToolTime: Record<string, Date>):
   return latest ? fmtTime(latest) : null
 }
 
-// Lime border frame — 4 thin boxes
+// Clean rectangle border — 4 boxes connecting perfectly at corners
 function BorderFrame({ color, matRef }: { color: string; matRef: React.RefObject<THREE.MeshStandardMaterial> }) {
-  const hw = W / 2 + 0.03
-  const hh = H / 2 + 0.02
   return (
     <>
       {/* Top */}
-      <Box args={[W + 0.06, 0.04, 0.01]} position={[0, hh, 0.07]}>
+      <Box args={[2.08, 0.05, 0.02]} position={[0, 0.625, 0.07]}>
         <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.3} />
       </Box>
       {/* Bottom */}
-      <Box args={[W + 0.06, 0.04, 0.01]} position={[0, -hh, 0.07]}>
+      <Box args={[2.08, 0.05, 0.02]} position={[0, -0.625, 0.07]}>
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
       </Box>
       {/* Left */}
-      <Box args={[0.04, H + 0.04, 0.01]} position={[-hw, 0, 0.07]}>
+      <Box args={[0.05, 1.30, 0.02]} position={[-1.04, 0, 0.07]}>
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
       </Box>
       {/* Right */}
-      <Box args={[0.04, H + 0.04, 0.01]} position={[hw, 0, 0.07]}>
+      <Box args={[0.05, 1.30, 0.02]} position={[1.04, 0, 0.07]}>
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
       </Box>
     </>
@@ -91,27 +89,21 @@ function ThiCard({ card }: { card: CardDef }) {
   })
   return (
     <group position={card.position} rotation={card.rotation} scale={card.depthScale}>
-      {/* Card body */}
       <Box args={[W, H, D]}>
         <meshStandardMaterial ref={bodyRef} color="#0f0505" emissive="#FF4444" emissiveIntensity={0.2} />
       </Box>
-      {/* Face */}
       <mesh position={[0, 0, D / 2 + 0.001]}>
         <planeGeometry args={[W - 0.1, H - 0.1]} />
         <meshBasicMaterial color="#050505" transparent opacity={0.8} />
       </mesh>
-      {/* Border frame */}
       <BorderFrame color="#FF4444" matRef={borderRef} />
-      {/* Icon */}
-      <Text position={[0, 0.25, D / 2 + 0.01]} fontSize={0.2} anchorX="center" anchorY="middle">
+      <Text position={[0, 0.28, 0.08]} fontSize={0.2} anchorX="center" anchorY="middle">
         {CARD_ICONS[card.id]}
       </Text>
-      {/* Label */}
-      <Text position={[0, 0.02, D / 2 + 0.01]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
+      <Text position={[0, 0, 0.08]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
         {CARD_LABELS[card.id]}
       </Text>
-      {/* Status */}
-      <Text position={[0, -0.2, D / 2 + 0.01]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
+      <Text position={[0, -0.28, 0.08]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
         Pending API Key
       </Text>
     </group>
@@ -179,7 +171,6 @@ function DataCard({ card }: { card: CardDef }) {
         <pointLight color={card.glowColor} intensity={1.5} distance={3} />
       )}
       <animated.group scale={scale}>
-        {/* Card body */}
         <Box args={[W, H, D]}>
           <meshStandardMaterial
             ref={bodyRef}
@@ -188,14 +179,11 @@ function DataCard({ card }: { card: CardDef }) {
             emissiveIntensity={0.15}
           />
         </Box>
-        {/* Dark face plane */}
         <mesh position={[0, 0, D / 2 + 0.001]}>
           <planeGeometry args={[W - 0.1, H - 0.1]} />
           <meshBasicMaterial color="#050510" transparent opacity={0.8} />
         </mesh>
-        {/* Border frame */}
         <BorderFrame color={card.borderColor} matRef={borderRef} />
-        {/* Inner glow when active */}
         {isActive && (
           <Box args={[W - 0.2, H - 0.2, D + 0.01]}>
             <meshStandardMaterial
@@ -207,18 +195,15 @@ function DataCard({ card }: { card: CardDef }) {
             />
           </Box>
         )}
-        {/* Icon */}
-        <Text position={[0, 0.25, D / 2 + 0.01]} fontSize={0.2} anchorX="center" anchorY="middle">
+        <Text position={[0, 0.28, 0.08]} fontSize={0.2} anchorX="center" anchorY="middle">
           {CARD_ICONS[card.id]}
         </Text>
-        {/* Label */}
-        <Text position={[0, 0.02, D / 2 + 0.01]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
+        <Text position={[0, 0, 0.08]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
           {CARD_LABELS[card.id]}
         </Text>
-        {/* Status line — only show last query time */}
-        {lastQueryTime && (
+        {lastQueryTime ? (
           <Text
-            position={[0, -0.2, D / 2 + 0.01]}
+            position={[0, -0.28, 0.08]}
             fontSize={0.09}
             color={isActive ? card.borderColor : "#555577"}
             anchorX="center"
@@ -226,10 +211,9 @@ function DataCard({ card }: { card: CardDef }) {
           >
             {lastQueryTime}
           </Text>
-        )}
-        {!lastQueryTime && (
+        ) : (
           <Text
-            position={[0, -0.2, D / 2 + 0.01]}
+            position={[0, -0.28, 0.08]}
             fontSize={0.09}
             color={isActive ? card.borderColor : "#444455"}
             anchorX="center"

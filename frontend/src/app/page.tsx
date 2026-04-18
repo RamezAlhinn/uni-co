@@ -2,8 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { useEffect } from "react"
-import { useCopilotChat } from "@copilotkit/react-core"
-import { Role, TextMessage } from "@copilotkit/runtime-client-gql"
+import { useAgent } from "@copilotkit/react-core/v2"
 import Header from "@/components/header"
 import ActivityFeed from "@/components/activity-feed"
 import { useSceneStore } from "@/lib/scene-store"
@@ -23,7 +22,7 @@ const DEMO_SHORTCUTS: Record<string, string> = {
 
 // Must be a child of CopilotKit provider (rendered by page layout)
 function KeyboardShortcuts() {
-  const { appendMessage } = useCopilotChat()
+  const { agent } = useAgent()
   const clearInterrupt = useSceneStore((s) => s.clearInterrupt)
 
   useEffect(() => {
@@ -31,7 +30,8 @@ function KeyboardShortcuts() {
       // Ctrl+1–5: fire demo prompts
       if (e.ctrlKey && DEMO_SHORTCUTS[e.key]) {
         e.preventDefault()
-        await appendMessage(new TextMessage({ content: DEMO_SHORTCUTS[e.key], role: Role.User }))
+        agent?.addMessage({ id: crypto.randomUUID(), role: "user", content: DEMO_SHORTCUTS[e.key] })
+        agent?.runAgent()
         return
       }
       // Escape: close modal / clear interrupt
@@ -45,12 +45,10 @@ function KeyboardShortcuts() {
         // Don't prevent default
       }
     }
-    const wrapped = (e: KeyboardEvent) => {
-      void handleKey(e)
-    }
+    const wrapped = (e: KeyboardEvent) => { void handleKey(e) }
     window.addEventListener("keydown", wrapped)
     return () => window.removeEventListener("keydown", wrapped)
-  }, [appendMessage, clearInterrupt])
+  }, [agent, clearInterrupt])
 
   return null
 }
