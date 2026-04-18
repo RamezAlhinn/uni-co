@@ -37,6 +37,10 @@ class AgentState(TypedDict, total=False):
     user_preferences: dict[str, Any]
     university: str  # "THI" | "TUM" | "LMU" | ...
 
+    # --- Phase 2: HiTL interrupt + Logseq ---------------------------------
+    active_interrupt: dict[str, Any] | None  # current HiTL interrupt payload
+    logseq_graph_path: str | None            # from LOGSEQ_GRAPH_PATH env at runtime
+
 
 def empty_state() -> AgentState:
     """Return a fresh, empty ``AgentState`` seed for a new session."""
@@ -50,4 +54,6 @@ def empty_state() -> AgentState:
         moodle_playwright_cookies=None,
         user_preferences={},
         university="THI",
+        active_interrupt=None,
+        logseq_graph_path=None,
     )
