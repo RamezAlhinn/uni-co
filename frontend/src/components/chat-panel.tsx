@@ -41,7 +41,7 @@ function PromptPill({ prompt, onClick }: { prompt: string; onClick: () => void }
 }
 
 export default function ChatPanel() {
-  const { visibleMessages = [], messages = [], appendMessage, isLoading } = useCopilotChat()
+  const { visibleMessages = [], appendMessage, isLoading } = useCopilotChat()
   const isThinking = useSceneStore((s) => s.isThinking)
   const [input, setInput] = useState("")
   const [focused, setFocused] = useState(false)
@@ -49,18 +49,16 @@ export default function ChatPanel() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const timestampsRef = useRef<Map<number, string>>(new Map())
 
-  const renderedMessages = visibleMessages.length > 0 ? visibleMessages : (messages as unknown[])
-
   // Record timestamp for each new message
   useEffect(() => {
-    renderedMessages.forEach((_: unknown, i: number) => {
+    visibleMessages.forEach((_: unknown, i: number) => {
       if (!timestampsRef.current.has(i)) {
         const now = new Date()
         timestampsRef.current.set(i, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
       }
     })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [renderedMessages])
+  }, [visibleMessages])
 
   const send = useCallback(async () => {
     const text = input.trim()
@@ -84,7 +82,7 @@ export default function ChatPanel() {
     ta.style.height = `${ta.scrollHeight}px`
   }
 
-  const showEmpty = renderedMessages.length === 0
+  const showEmpty = visibleMessages.length === 0
   const hasInput = input.trim().length > 0
   const isDisabled = !hasInput || isLoading
 
@@ -188,7 +186,7 @@ export default function ChatPanel() {
             </div>
           </div>
         ) : (
-          renderedMessages.map((msg: unknown, i: number) => {
+          visibleMessages.map((msg: unknown, i: number) => {
             const role =
               typeof msg === "object" && msg !== null && "role" in msg
                 ? String((msg as { role?: unknown }).role).toLowerCase()

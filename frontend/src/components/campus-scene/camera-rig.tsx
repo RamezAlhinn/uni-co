@@ -12,8 +12,8 @@ const CAMERA_PRESETS: Record<SceneCard | "null", [number, number, number]> = {
   moodle: [0, 6, -5],
   events: [-6, 5, -4],
   notes:  [0, 7, 4],
-  thi:    [9, 6, 9],
-  null:   [9, 6, 9],
+  thi:    [7, 4, 7],
+  null:   [7, 4, 7],
 }
 
 const _target = new THREE.Vector3()
@@ -52,7 +52,7 @@ export default function CameraRig() {
       enableZoom={false}
       minPolarAngle={Math.PI / 6}
       maxPolarAngle={Math.PI / 2.2}
-      target={[0, 1.5, 0]}
+      target={[0, 2, 0]}
       makeDefault
     />
   )

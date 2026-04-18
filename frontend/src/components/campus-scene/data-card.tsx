@@ -13,25 +13,32 @@ type CardDef = {
   rotation: [number, number, number]
   borderColor: string
   glowColor: string
+  depthScale: number
+}
+
+const CARD_ICONS: Record<SceneCard, string> = {
+  mensa:  "\uD83C\uDF7D",
+  sports: "\u26BD",
+  moodle: "\uD83D\uDCDA",
+  events: "\uD83D\uDCC5",
+  notes:  "\uD83D\uDCDD",
+  thi:    "\uD83D\uDD12",
 }
 
 const CARDS: CardDef[] = [
-  { id: "mensa",  position: [3.5, 2.5, 2],    rotation: [0, -0.3, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00" },
-  { id: "sports", position: [-3.5, 2.5, 2],   rotation: [0, 0.3, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00" },
-  { id: "moodle", position: [3.5, 2.5, -2],   rotation: [0, -0.5, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00" },
-  { id: "events", position: [-3.5, 2.5, -2],  rotation: [0, 0.5, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00" },
-  { id: "notes",  position: [0, 4, 3],         rotation: [0, 0, 0],       borderColor: "#8B5CF6", glowColor: "#8B5CF6" },
-  { id: "thi",    position: [0, 4, -3],        rotation: [0, Math.PI, 0], borderColor: "#EF4444", glowColor: "#EF4444" },
+  { id: "mensa",  position: [3.5, 2.5, 2],    rotation: [0, -0.3, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "sports", position: [-3.5, 2.5, 2],   rotation: [0, 0.3, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "moodle", position: [3.5, 2.5, -2],   rotation: [0, -0.5, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.92 },
+  { id: "events", position: [-3.5, 2.5, -2],  rotation: [0, 0.5, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.94 },
+  { id: "notes",  position: [0, 4, 3],         rotation: [0, 0, 0],       borderColor: "#6D28D9", glowColor: "#6D28D9", depthScale: 0.88 },
+  { id: "thi",    position: [0, 4.5, -4],      rotation: [0, Math.PI, 0], borderColor: "#EF4444", glowColor: "#EF4444", depthScale: 0.75 },
 ]
 
-// Format a Date as HH:MM
 function fmtTime(d: Date): string {
   return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
 }
 
-// Derive the last query time for a card from the tool time map
 function getLastCardTime(cardId: SceneCard, lastToolTime: Record<string, Date>): string | null {
-  // Find tools that map to this card
   const tools = Object.entries(TOOL_TO_CARD)
     .filter(([, card]) => card === cardId)
     .map(([tool]) => tool)
@@ -43,31 +50,32 @@ function getLastCardTime(cardId: SceneCard, lastToolTime: Record<string, Date>):
   return latest ? fmtTime(latest) : null
 }
 
-// THI card always slow-pulses red â€” never activates via store
 function ThiCard({ card }: { card: CardDef }) {
   const matRef = useRef<THREE.MeshStandardMaterial>(null!)
   useFrame(({ clock }) => {
     if (matRef.current) {
-      matRef.current.emissiveIntensity = 0.2 + Math.sin(clock.elapsedTime * 1.2) * 0.15
+      matRef.current.emissiveIntensity = 0.2 + Math.sin(clock.elapsedTime * 1.2) * 0.1
     }
   })
   return (
-    <group position={card.position} rotation={card.rotation}>
+    <group position={card.position} rotation={card.rotation} scale={card.depthScale}>
       <RoundedBox args={[1.8, 1.1, 0.12]} smoothness={6}>
-        <meshStandardMaterial ref={matRef} color="#0A0A2E" emissive="#EF4444" emissiveIntensity={0.3} />
+        <meshStandardMaterial ref={matRef} color="#060d06" emissive="#EF4444" emissiveIntensity={0.2} />
       </RoundedBox>
       <RoundedBox args={[1.85, 1.15, 0.12]} smoothness={6}>
         <meshBasicMaterial color="#EF4444" wireframe />
       </RoundedBox>
-      {/* Dark backing plane for text readability */}
       <mesh position={[0, 0, 0.065]}>
         <planeGeometry args={[1.6, 0.9]} />
-        <meshBasicMaterial color="#050510" transparent opacity={0.7} />
+        <meshBasicMaterial color="#050510" transparent opacity={0.75} />
       </mesh>
-      <Text position={[0, 0.1, 0.075]} fontSize={0.16} color="#CCCCCC" anchorX="center" anchorY="middle">
+      <Text position={[0, 0.22, 0.076]} fontSize={0.22} anchorX="center" anchorY="middle">
+        {CARD_ICONS[card.id]}
+      </Text>
+      <Text position={[0, 0.0, 0.076]} fontSize={0.18} color="#FFFFFF" anchorX="center" anchorY="middle">
         {CARD_LABELS[card.id]}
       </Text>
-      <Text position={[0, -0.12, 0.075]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
+      <Text position={[0, -0.2, 0.076]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
         Pending API Key
       </Text>
     </group>
@@ -81,8 +89,8 @@ function DataCard({ card }: { card: CardDef }) {
   const isActive = activeCard === card.id || registeredCard === card.id
 
   const { scale, emissiveIntensity } = useSpring({
-    scale: isActive ? 1.08 : 1.0,
-    emissiveIntensity: isActive ? 1.2 : 0.1,
+    scale: isActive ? 1.1 * card.depthScale : card.depthScale,
+    emissiveIntensity: isActive ? 1.0 : 0.15,
     config: { tension: 200, friction: 20 },
   })
 
@@ -92,8 +100,6 @@ function DataCard({ card }: { card: CardDef }) {
 
   useFrame(({ clock }) => {
     const now = clock.elapsedTime
-
-    // Flash on card becoming active: spike emissiveIntensity to 2.0 for 150ms
     if (isActive && !flashRef.current.wasActive) {
       flashRef.current.flashing = true
       flashRef.current.startTime = now
@@ -102,23 +108,19 @@ function DataCard({ card }: { card: CardDef }) {
       flashRef.current.wasActive = false
       flashRef.current.flashing = false
     }
-
     if (matRef.current) {
       if (flashRef.current.flashing) {
         const elapsed = now - flashRef.current.startTime
         if (elapsed < 0.15) {
-          matRef.current.emissiveIntensity = 2.0
+          matRef.current.emissiveIntensity = 1.5
         } else {
           flashRef.current.flashing = false
-          matRef.current.emissiveIntensity = 1.2
+          matRef.current.emissiveIntensity = 1.0
         }
       } else if (!isActive) {
-        // Idle breathing: oscillates 0.05â€“0.12 on 4s cycle
-        matRef.current.emissiveIntensity = Math.sin(now * 0.5) * 0.035 + 0.085
+        matRef.current.emissiveIntensity = Math.sin(now * 0.5) * 0.05 + 0.15
       }
     }
-
-    // Float animation when active
     if (groupRef.current) {
       const targetY = isActive
         ? card.position[1] + Math.sin(now * 2) * 0.12
@@ -128,20 +130,18 @@ function DataCard({ card }: { card: CardDef }) {
   })
 
   const lastQueryTime = getLastCardTime(card.id, lastToolTime)
+  const activeGlowColor = card.id === "notes" ? card.borderColor : card.glowColor
 
   return (
     <group ref={groupRef} position={card.position} rotation={card.rotation}>
-      {/* Active point light with card-specific color */}
       {isActive && (
-        <pointLight color={card.glowColor} intensity={1.5} distance={3} />
+        <pointLight color={activeGlowColor} intensity={1.5} distance={3} />
       )}
-
-      {/* Card body */}
       <animated.group scale={scale}>
         <RoundedBox args={[1.8, 1.1, 0.12]} smoothness={6}>
           <animated.meshStandardMaterial
             ref={matRef}
-            color="#0A0A2E"
+            color={isActive ? "#0a1e0a" : "#050f05"}
             emissive={card.borderColor}
             emissiveIntensity={emissiveIntensity}
           />
@@ -149,22 +149,32 @@ function DataCard({ card }: { card: CardDef }) {
         <RoundedBox args={[1.85, 1.15, 0.12]} smoothness={6}>
           <meshBasicMaterial color={card.borderColor} wireframe />
         </RoundedBox>
-
-        {/* Dark backing plane for text readability */}
+        {isActive && (
+          <RoundedBox args={[1.6, 0.95, 0.10]} smoothness={6}>
+            <meshStandardMaterial
+              color="#000000"
+              emissive={activeGlowColor}
+              emissiveIntensity={0.3}
+              transparent
+              opacity={0.5}
+            />
+          </RoundedBox>
+        )}
         <mesh position={[0, 0, 0.065]}>
           <planeGeometry args={[1.6, 0.9]} />
-          <meshBasicMaterial color="#050510" transparent opacity={0.7} />
+          <meshBasicMaterial color="#050510" transparent opacity={0.75} />
         </mesh>
-
-        {/* Main label */}
-        <Text position={[0, 0.1, 0.075]} fontSize={0.16} color="#CCCCCC" anchorX="center" anchorY="middle">
+        <Text position={[0, 0.25, 0.076]} fontSize={0.22} anchorX="center" anchorY="middle">
+          {CARD_ICONS[card.id]}
+        </Text>
+        <Text position={[0, 0.02, 0.076]} fontSize={0.18} color="#FFFFFF" anchorX="center" anchorY="middle">
           {CARD_LABELS[card.id]}
         </Text>
-
-        {/* Sublabel: last query time or idle */}
-        <Text position={[0, -0.12, 0.075]} fontSize={0.09} color={isActive ? card.borderColor : "#555577"} anchorX="center" anchorY="middle">
-          {lastQueryTime ? lastQueryTime : (isActive ? "Aktiv" : "Bereit")}
-        </Text>
+        {lastQueryTime && (
+          <Text position={[0, -0.2, 0.076]} fontSize={0.09} color={isActive ? activeGlowColor : "#555577"} anchorX="center" anchorY="middle">
+            {lastQueryTime}
+          </Text>
+        )}
       </animated.group>
     </group>
   )

@@ -32,7 +32,8 @@ export default function RootLayout({
         <ThemeProvider>
           <CopilotKit
             runtimeUrl="/api/copilotkit"
-            inspectorDefaultAnchor={{ horizontal: "right", vertical: "top" }}
+            showDevConsole={false}
+            enableInspector={false}
             a2ui={{ catalog: demonstrationCatalog }}
             openGenerativeUI={{}}
             useSingleEndpoint={false}
