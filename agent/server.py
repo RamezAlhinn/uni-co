@@ -18,7 +18,6 @@ Run locally:
 from __future__ import annotations
 
 import json
-import time
 import uuid
 from typing import Any, AsyncGenerator
 
@@ -40,6 +39,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ---------------------------------------------------------------------------
+# Module-level agent cache — rebuilt by /reset to clear InMemorySaver state.
+# ---------------------------------------------------------------------------
+_agent = build_agent()
+
+
+def _get_agent():
+    return _agent
+
 
 class ChatRequest(BaseModel):
     message: str
@@ -58,10 +66,12 @@ def _sse(event: str, data: Any) -> str:
 
 async def _stream_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
     """Stream agent events as Server-Sent Events."""
-    agent = build_agent()
+    agent = _get_agent()
     thread_id = req.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
     messages = [HumanMessage(content=req.message)]
+
+    reply_sent = False
 
     async for event in agent.astream_events(
         {"messages": messages},
@@ -70,39 +80,59 @@ async def _stream_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
     ):
         kind = event.get("event", "")
         data = event.get("data", {})
+        name = event.get("name", "")
 
         if kind == "on_tool_start":
-            tool_name = event.get("name", "unknown_tool")
             yield _sse("tool_start", {
-                "tool": tool_name,
+                "tool": name,
                 "input": data.get("input"),
                 "run_id": event.get("run_id"),
             })
 
         elif kind == "on_tool_end":
-            tool_name = event.get("name", "unknown_tool")
             output = data.get("output")
             # Check for interrupt payload in tool output
-            if isinstance(output, dict) and "__interrupt__" in str(output):
+            output_str = str(output)
+            if "__interrupt__" in output_str or "confirm_email" in output_str:
                 yield _sse("interrupt", {
-                    "tool": tool_name,
-                    "payload": output,
+                    "tool": name,
+                    "payload": output_str[:1000],
                 })
             else:
                 yield _sse("tool_end", {
-                    "tool": tool_name,
+                    "tool": name,
                     "output": str(output)[:500] if output is not None else None,
                     "run_id": event.get("run_id"),
                 })
 
-        elif kind == "on_chain_end" and event.get("name") in ("LangGraph", "agent"):
-            # Final chain output — extract last assistant reply
+        elif kind == "on_chain_end" and name in ("neuland_agent", "moodle_agent", "web_agent", "notes_agent"):
+            # Specialist agent finished — emit routing info
             output = data.get("output", {})
             if isinstance(output, dict):
                 msgs = output.get("messages", [])
                 reply = _format_reply(msgs)
-                if reply and reply != "(no assistant reply)":
-                    yield _sse("message", {"reply": reply})
+                if reply and reply != "(no assistant reply)" and not reply_sent:
+                    reply_sent = True
+                    yield _sse("message", {"reply": reply, "agent": name})
+
+        elif kind == "on_values" or (kind == "on_chain_end" and name == "LangGraph"):
+            # Final graph output — emit message if not already sent
+            output = data.get("output", {})
+            if isinstance(output, dict):
+                # Check for interrupt in graph output
+                interrupts = output.get("__interrupt__", [])
+                if interrupts:
+                    for intr in interrupts:
+                        payload = getattr(intr, "value", {})
+                        yield _sse("interrupt", {"payload": payload})
+                    continue
+
+                msgs = output.get("messages", [])
+                if msgs and not reply_sent:
+                    reply = _format_reply(msgs)
+                    if reply and reply != "(no assistant reply)":
+                        reply_sent = True
+                        yield _sse("message", {"reply": reply})
 
     # Sentinel to signal stream completion
     yield _sse("done", {"status": "complete"})
@@ -113,6 +143,17 @@ def health() -> dict[str, str]:
     return {"status": "ok", "phase": "2"}
 
 
+@app.get("/reset")
+def reset() -> dict[str, str]:
+    """Rebuild the agent with a fresh InMemorySaver — clears all conversation state.
+
+    Call between demo runs to reset the agent memory without restarting the server.
+    """
+    global _agent
+    _agent = build_agent()
+    return {"status": "reset", "message": "Agent memory cleared"}
+
+
 @app.post("/chat")
 async def chat(req: ChatRequest) -> StreamingResponse:
     """Stream agent events as SSE.
@@ -120,8 +161,8 @@ async def chat(req: ChatRequest) -> StreamingResponse:
     Events emitted:
       - ``tool_start``  — when a tool begins execution
       - ``tool_end``    — when a tool completes
-      - ``interrupt``   — when register_for_sports (or any tool) calls interrupt()
-      - ``message``     — final assistant reply text
+      - ``interrupt``   — when register_for_sports calls interrupt()
+      - ``message``     — final assistant reply text (with ``agent`` field)
       - ``done``        — stream complete sentinel
     """
     return StreamingResponse(
@@ -141,3 +182,4 @@ try:
     handler = Mangum(app)
 except ImportError:  # pragma: no cover
     handler = None  # type: ignore[assignment]
+

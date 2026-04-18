@@ -15,6 +15,63 @@ this README is the "open this first" tour. Progress ledger:
 
 ---
 
+## Running Uni-Co
+
+> **Pre-requisites**: Python 3.12 + `uv`, Node.js 20+.
+> Copy `.env.example` to `.env` and fill in your credentials before starting.
+
+### Backend REST API (dev server)
+
+```bash
+uv run uvicorn agent.server:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Endpoints:
+- `POST /chat` — streaming SSE (tool_start / tool_end / interrupt / message / done)
+- `GET  /health` — `{"status": "ok", "phase": "2"}`
+- `GET  /reset` — clears InMemorySaver between demo runs without restarting
+
+### LangGraph CLI (required for frontend CopilotKit bridge)
+
+```bash
+cd frontend/agent
+npx @langchain/langgraph-cli dev --port 8123 --no-reload
+```
+
+### Frontend (Next.js Mission Control UI)
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+### CLI smoke tests
+
+```bash
+# One-shot queries (routing log prints on stderr showing which specialist handled it)
+uv run python -m agent "Was gibt es heute in der Mensa?"
+uv run python -m agent "Welche Sportkurse gibt es am Donnerstag?"
+uv run python -m agent "List my Moodle courses"
+uv run python -m agent "Was sind meine nächsten Deadlines?"
+uv run python -m agent "Melde mich für Tennis an, sport ID 30"
+```
+
+### Demo queries for the live presentation
+
+| # | Query | Expected |
+|---|-------|----------|
+| 1 | "Was gibt es heute in der Mensa?" | Today's menu (neuland_agent) |
+| 2 | "Welche Sportkurse gibt es am Donnerstag?" | Thursday sports list (neuland_agent) |
+| 3 | "List my Moodle courses" | 4 enrolled courses (moodle_agent) |
+| 4 | "Was sind meine nächsten Deadlines?" | Upcoming assignments (moodle_agent) |
+| 5 | "Melde mich für Tennis an, sport ID 30" | interrupt() fires → email draft shown |
+
+**Between demo runs**: `curl http://localhost:8000/reset` to clear agent memory.
+
+---
+
 ## Why THI?
 
 Most Makeathon teams default to TUM because the venue, organiser, and
