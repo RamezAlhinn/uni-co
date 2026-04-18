@@ -1,6 +1,7 @@
-"use client"
+﻿"use client"
 
 import { useSceneStore } from "@/lib/scene-store"
+import { useState, useEffect } from "react"
 
 const STATUS_PILLS = [
   { label: "Neuland", color: "#AAFF00", bg: "rgba(170,255,0,0.1)" },
@@ -8,9 +9,57 @@ const STATUS_PILLS = [
   { label: "THI API", color: "#FFD700", bg: "rgba(255,215,0,0.1)", text: "Pending Key" },
 ] as const
 
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true"
+
+function useCurrentTime() {
+  const [time, setTime] = useState("")
+  useEffect(() => {
+    const fmt = () => new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+    setTime(fmt())
+    const id = setInterval(() => setTime(fmt()), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  return time
+}
+
 export default function Header() {
   const isThinking = useSceneStore((s) => s.isThinking)
+  const lastToolTime = useSceneStore((s) => s.lastToolTime)
   const logseqEnabled = process.env.NEXT_PUBLIC_LOGSEQ_ENABLED === "true"
+  const currentTime = useCurrentTime()
+  const [hoveredPill, setHoveredPill] = useState<string | null>(null)
+
+  // Check if a pill was used within last 60 seconds
+  const isRecentlyActive = (label: string): boolean => {
+    const toolMap: Record<string, string[]> = {
+      Neuland: ["get_mensa_menu", "get_sports_offerings", "get_server_time"],
+      Moodle: ["get_moodle_courses", "get_moodle_assignments", "get_moodle_calendar"],
+      "THI API": [],
+    }
+    const tools = toolMap[label] ?? []
+    const now = Date.now()
+    return tools.some((t) => {
+      const d = lastToolTime[t]
+      return d && now - d.getTime() < 60_000
+    })
+  }
+
+  const getLastUsed = (label: string): string | null => {
+    const toolMap: Record<string, string[]> = {
+      Neuland: ["get_mensa_menu", "get_sports_offerings", "get_server_time"],
+      Moodle: ["get_moodle_courses", "get_moodle_assignments", "get_moodle_calendar"],
+      "THI API": [],
+    }
+    const tools = toolMap[label] ?? []
+    let latest: Date | null = null
+    for (const t of tools) {
+      const d = lastToolTime[t]
+      if (d && (!latest || d > latest)) latest = d
+    }
+    return latest
+      ? latest.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
+      : null
+  }
 
   return (
     <header
@@ -40,38 +89,127 @@ export default function Header() {
         >
           UNI-CO
         </span>
+        {/* v2.0 badge */}
         <span
           style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: "#AAFF00",
-            flexShrink: 0,
-            opacity: isThinking ? 1 : 0.2,
-            animation: isThinking ? "pulse-dot 1s ease-in-out infinite" : "none",
+            fontFamily: "JetBrains Mono, monospace",
+            fontSize: 10,
+            color: "#AAFF00",
+            opacity: 0.6,
+            marginLeft: -2,
           }}
-        />
+        >
+          v2.0
+        </span>
+        <span
+          style={{
+            fontFamily: "JetBrains Mono, monospace",
+            fontSize: 10,
+            color: "#555",
+            marginLeft: 4,
+          }}
+        >
+          THI Ingolstadt
+        </span>
+
+        {/* Thinking indicator */}
+        <div style={{ position: "relative", width: 12, height: 12, marginLeft: 4 }}>
+          <span
+            style={{
+              position: "absolute",
+              inset: 2,
+              borderRadius: "50%",
+              background: "#AAFF00",
+              opacity: isThinking ? 1 : 0.2,
+            }}
+          />
+          {isThinking && (
+            <span
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: "50%",
+                border: "2px solid transparent",
+                borderTopColor: "#AAFF00",
+                animation: "spin-arc 0.8s linear infinite",
+              }}
+            />
+          )}
+        </div>
       </div>
 
-      {/* Status pills */}
+      {/* Status pills + time */}
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        {STATUS_PILLS.map((pill) => (
+        {/* DEMO pill */}
+        {DEMO_MODE && (
           <span
-            key={pill.label}
             style={{
               fontFamily: "JetBrains Mono, monospace",
               fontSize: 11,
-              color: pill.color,
-              background: pill.bg,
-              border: `1px solid ${pill.color}33`,
+              color: "#FF8C00",
+              background: "rgba(255,140,0,0.15)",
+              border: "1px solid rgba(255,140,0,0.4)",
               borderRadius: 99,
               padding: "2px 8px",
-              whiteSpace: "nowrap",
             }}
           >
-            {"text" in pill ? `${pill.label} — ${pill.text}` : `● ${pill.label}`}
+            DEMO
           </span>
-        ))}
+        )}
+
+        {STATUS_PILLS.map((pill) => {
+          const active = isRecentlyActive(pill.label)
+          const lastUsed = getLastUsed(pill.label)
+          return (
+            <div
+              key={pill.label}
+              style={{ position: "relative" }}
+              onMouseEnter={() => setHoveredPill(pill.label)}
+              onMouseLeave={() => setHoveredPill(null)}
+            >
+              <span
+                style={{
+                  fontFamily: "JetBrains Mono, monospace",
+                  fontSize: 11,
+                  color: pill.color,
+                  background: pill.bg,
+                  border: `1px solid ${pill.color}33`,
+                  borderRadius: 99,
+                  padding: "2px 8px",
+                  whiteSpace: "nowrap",
+                  cursor: "default",
+                  boxShadow: active ? `0 0 6px ${pill.color}66` : "none",
+                  transition: "box-shadow 0.3s",
+                }}
+              >
+                {"text" in pill ? `${pill.label} â€” ${pill.text}` : `â— ${pill.label}`}
+              </span>
+              {/* Tooltip */}
+              {hoveredPill === pill.label && (
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: "calc(100% + 6px)",
+                    right: 0,
+                    background: "#0A0A1E",
+                    border: "1px solid #1A1A3E",
+                    borderRadius: 4,
+                    padding: "4px 8px",
+                    fontFamily: "JetBrains Mono, monospace",
+                    fontSize: 10,
+                    color: "#888",
+                    whiteSpace: "nowrap",
+                    zIndex: 999,
+                    pointerEvents: "none",
+                  }}
+                >
+                  {lastUsed ? `Zuletzt: ${lastUsed}` : "Noch nicht verwendet"}
+                </div>
+              )}
+            </div>
+          )
+        })}
+
         {logseqEnabled && (
           <span
             style={{
@@ -84,15 +222,31 @@ export default function Header() {
               padding: "2px 8px",
             }}
           >
-            ● Logseq
+            â— Logseq
+          </span>
+        )}
+
+        {/* Live clock */}
+        {currentTime && (
+          <span
+            style={{
+              fontFamily: "JetBrains Mono, monospace",
+              fontSize: 12,
+              color: "#555",
+              marginLeft: 8,
+              minWidth: 36,
+              textAlign: "right",
+            }}
+          >
+            {currentTime}
           </span>
         )}
       </div>
 
       <style>{`
-        @keyframes pulse-dot {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.5; transform: scale(0.75); }
+        @keyframes spin-arc {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
         }
       `}</style>
     </header>
