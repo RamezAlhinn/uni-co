@@ -1,19 +1,66 @@
 [project]
 name = "uni-co"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-requires-python = ">=3.11"
+description = "Uni-Co: autonomous AI agent for THI Ingolstadt students (TUM.ai Makeathon 2026)"
+readme = "THI_CoPilot_Feasibility_Report.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+authors = [{ name = "Uni-Co Team (THI Ingolstadt)" }]
+
+# Phase 0 stack (see THI_CoPilot_Feasibility_Report.md §6 Phase 0).
+# msal is intentionally omitted — Microsoft Graph is blocked by THI Conditional Access.
+# deepagents is an optional extra because it requires Python >= 3.11; the core
+# skeleton runs on `langgraph.prebuilt.create_react_agent` (same harness the
+# Phase 2 per-agent design uses; see report ~1341).
 dependencies = [
-    "deepagents>=0.5.3",
-    "fastapi>=0.136.0",
-    "httpx>=0.28.1",
-    "langchain>=1.2.15",
-    "langchain-aws>=1.4.4",
-    "langgraph>=1.1.8",
+    "langgraph>=0.6.0",
     "langgraph-supervisor>=0.0.31",
-    "msal>=1.36.0",
-    "pydantic>=2.13.2",
-    "python-dotenv>=1.2.2",
-    "uvicorn[standard]>=0.44.0",
+    "langchain-core>=1.0.0",
+    "langchain-aws>=1.0.0",
+    "langchain-mcp-adapters>=0.2.0",
+    "boto3>=1.40.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.10.0",
+    "python-dotenv>=1.0.0",
+    "playwright>=1.50.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
 ]
+
+[project.optional-dependencies]
+# Deep-agent harness (planning loop + subagent spawning). Python >= 3.11 only.
+deep = ["deepagents>=0.5.3"]
+# Lambda / API Gateway deployment wrapper.
+lambda = ["mangum>=0.19.0"]
+# Neuland GraphQL client.
+graphql = ["gql[httpx]>=3.5.0"]
+# Dev/test.
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[project.scripts]
+uni-co = "agent.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["agent*", "browser*"]
+exclude = [".venv*", "tests*", "__pycache__*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
