@@ -1,69 +1,107 @@
 """
-Phase 1 agent wiring.
+Phase 2 agent wiring — langgraph-supervisor multi-agent system.
 
-Builds a single Bedrock-backed ReAct agent (Claude Sonnet via the Converse
-API) with the live Phase 1 tool surface: Neuland GraphQL (public) plus
-Moodle-via-Playwright-SSO. Uses ``langgraph.prebuilt.create_react_agent`` —
-the same harness the Phase 2 supervisor wraps around each specialist
-agent (see THI_CoPilot_Feasibility_Report.md ~1341). When
-``deepagents>=0.5.3`` is installed (Python >= 3.11,
-``pip install -e .[deep]``) the richer ``create_deep_agent`` harness is
-used instead, with filesystem and subagent tooling.
+Replaces the Phase 1 single ReAct agent with a supervisor that routes
+requests to four specialist sub-agents:
+
+  neuland_agent — Neuland GraphQL tools + register_for_sports (interrupt)
+  moodle_agent  — Moodle-via-Playwright-SSO tools
+  web_agent     — get_server_time (placeholder for MCP tools in B4)
+  notes_agent   — placeholder (populated in B3 with Logseq tools)
+
+The exported ``graph`` variable and the ``build_agent()`` function name are
+immutable: langgraph.json and __main__.py both reference them.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
 from typing import TYPE_CHECKING
 
+from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.prebuilt import create_react_agent
+from langgraph_supervisor import create_supervisor
+
 from .config import ensure_bedrock_env, get_settings
-from .tools import DEFAULT_TOOLS
+from .moodle_tools import MOODLE_TOOLS
+from .neuland import NEULAND_TOOLS
+from .tools import get_server_time
 
 if TYPE_CHECKING:  # pragma: no cover
     from langgraph.graph.state import CompiledStateGraph
 
 
-SYSTEM_PROMPT = """\
-You are Uni-Co, an autonomous study assistant for students at \
+# ---------------------------------------------------------------------------
+# System prompts — per-agent specialisation + supervisor routing
+# ---------------------------------------------------------------------------
+
+_SUPERVISOR_PROMPT = """\
+You are Uni-Co, the Mission Control dispatcher for students at \
 Technische Hochschule Ingolstadt (THI).
 
-You have these live tools:
+Route every request to the most appropriate specialist agent:
 
-- `get_server_time`: current UTC time.
-- Neuland (public, no auth):
-    - `get_mensa_menu(day?)`   — THI Ingolstadt canteen menu.
-    - `get_university_sports`  — university sports schedule with registration info.
-    - `get_campus_events`      — upcoming Neuland campus events.
-    - `get_announcements`      — active in-app announcements.
-    - `get_career_events`      — THI Career Service events.
-- Moodle (authenticated via Microsoft SSO in a headless browser):
-    - `get_moodle_courses`
-    - `get_moodle_upcoming_deadlines`
-    - `get_moodle_course_content(course_url)`
-- Sports registration (write action — always requires user approval):
-    - `draft_sports_registration_email(...)` — drafts email, does NOT send.
-    - `confirm_sports_email(to, from_address, subject, body, sport_title)`
-      — shows draft to user and waits for approval. ALWAYS call this next.
-    - `send_sports_registration_email(to, from_address, subject, body)`
-      — sends ONLY when user responded approved=true.
+  neuland_agent — mensa menu, sports schedule, register_for_sports,
+                  campus events, announcements, career events.
+  moodle_agent  — Moodle courses, deadlines, course content.
+  web_agent     — current time / date.
+  notes_agent   — personal notes (placeholder — not yet connected).
 
 Rules:
-1. When the user asks for live university data (mensa, sports, events,
-   Moodle courses, deadlines), CALL THE RELEVANT TOOL. Never guess.
-2. The THI REST endpoints (timetable, grades, exams, rooms, parking,
-   lecturers) and Microsoft Graph (Outlook/Teams) are NOT connected in
-   this build — say so clearly when asked.
-3. Moodle tools spin up a headless browser and perform SSO; the first
-   call per session may take ~10 seconds. If a Moodle tool returns an
-   `error` field, explain it in plain language and suggest next steps.
-4. For sports registration: the exact sequence is
-   draft_sports_registration_email → confirm_sports_email → (wait for
-   user) → send_sports_registration_email (only if approved=true).
-   NEVER skip confirm_sports_email. NEVER send if approved=false.
-5. Prefer English unless the user writes in German.
-6. Answer concisely. Use short bullet lists for multi-item results.\
+1. ALWAYS delegate to a specialist. Never answer tool-requiring questions yourself.
+2. Prefer German when the user writes in German, English otherwise.
+3. If the user asks about THI timetable, grades, or Microsoft 365, clarify
+   those are not connected yet.
 """
 
+_NEULAND_PROMPT = """\
+You are the Neuland specialist for Uni-Co at THI Ingolstadt.
+
+Your tools cover public Neuland data (no auth required):
+  get_mensa_menu(day?)       — canteen menu, optionally filtered by date.
+  get_university_sports      — sports schedule with registration details.
+  register_for_sports(id)    — register for a sport (uses interrupt for approval).
+  get_campus_events          — upcoming Neuland / campus events.
+  get_announcements          — active in-app announcements.
+  get_career_events          — THI Career Service events.
+
+Rules:
+  1. Always call tools — never guess live data.
+  2. For registration: call register_for_sports with the course ID.
+     If the user has not specified a course ID, call get_university_sports first
+     and ask them to confirm which course they want.
+  3. Answer concisely in bullet lists.
+"""
+
+_MOODLE_PROMPT = """\
+You are the Moodle specialist for Uni-Co at THI Ingolstadt.
+
+Your tools authenticate via Microsoft SSO in a headless browser:
+  get_moodle_courses                     — list enrolled courses.
+  get_moodle_upcoming_deadlines          — deadlines in the next 30 days.
+  get_moodle_course_content(course_url)  — content of a specific course.
+
+Rules:
+  1. The first Moodle call per session takes ~10–30 seconds (SSO startup).
+  2. If a tool returns an error field, explain it and suggest next steps.
+  3. Answer concisely in bullet lists.
+"""
+
+_WEB_PROMPT = """\
+You are the web / time specialist for Uni-Co.
+Use get_server_time to return the current UTC time when asked about the date or time.
+"""
+
+_NOTES_PROMPT = """\
+You are the notes specialist for Uni-Co (Logseq integration).
+Notes tools are not yet connected — politely explain that note-taking
+features are coming soon.
+"""
+
+
+# ---------------------------------------------------------------------------
+# LLM factory
+# ---------------------------------------------------------------------------
 
 def _build_bedrock_model():
     """Instantiate the Bedrock Converse chat model from ``Settings``."""
@@ -72,8 +110,7 @@ def _build_bedrock_model():
     if not settings.bedrock_ready:
         raise RuntimeError(
             "AWS credentials missing. Set AWS_ACCESS_KEY_ID, "
-            "AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION in .env "
-            "(see THI_CoPilot_Feasibility_Report.md §Phase 0 AWS Quickstart)."
+            "AWS_SECRET_ACCESS_KEY, and AWS_DEFAULT_REGION in .env."
         )
 
     from langchain_aws import ChatBedrockConverse
@@ -85,32 +122,69 @@ def _build_bedrock_model():
     )
 
 
-@lru_cache(maxsize=1)
+# ---------------------------------------------------------------------------
+# Graph builder
+# ---------------------------------------------------------------------------
+
 def build_agent() -> "CompiledStateGraph":
-    """Build and cache the Phase 1 agent.
+    """Build the Phase 2 langgraph-supervisor multi-agent graph.
 
-    Prefers ``deepagents.create_deep_agent`` when available (Python >= 3.11)
-    for the richer planning-loop harness; falls back to
-    ``langgraph.prebuilt.create_react_agent`` otherwise. Both return a
-    ``CompiledStateGraph`` invoked with ``{"messages": [...]}``.
+    Returns a ``CompiledStateGraph`` compatible with ``ainvoke({"messages": [...]})``
+    — the same call signature used by ``__main__.py`` and ``server.py``.
+    The graph is exported at module level as ``graph`` for langgraph.json.
     """
-    model = _build_bedrock_model()
+    llm = _build_bedrock_model()
+    checkpointer = MemorySaver()
 
-    try:
-        from deepagents import create_deep_agent
-    except ImportError:
-        from langgraph.prebuilt import create_react_agent
+    # -- Specialist agents ---------------------------------------------------
 
-        return create_react_agent(
-            model=model,
-            tools=DEFAULT_TOOLS,
-            prompt=SYSTEM_PROMPT,
-            name="uni_co_phase1",
-        )
-
-    return create_deep_agent(
-        model=model,
-        tools=DEFAULT_TOOLS,
-        system_prompt=SYSTEM_PROMPT,
-        name="uni_co_phase1",
+    neuland_agent = create_react_agent(
+        model=llm,
+        tools=NEULAND_TOOLS,
+        prompt=_NEULAND_PROMPT,
+        name="neuland_agent",
     )
+
+    moodle_agent = create_react_agent(
+        model=llm,
+        tools=MOODLE_TOOLS,
+        prompt=_MOODLE_PROMPT,
+        name="moodle_agent",
+    )
+
+    web_agent = create_react_agent(
+        model=llm,
+        tools=[get_server_time],
+        prompt=_WEB_PROMPT,
+        name="web_agent",
+    )
+
+    notes_agent = create_react_agent(
+        model=llm,
+        tools=[],  # B3 will populate with NOTES_TOOLS
+        prompt=_NOTES_PROMPT,
+        name="notes_agent",
+    )
+
+    # -- thi_agent skeleton (not active — future THI REST + MS Graph) --------
+    # thi_agent = create_react_agent(
+    #     model=llm,
+    #     tools=[],  # THI REST + Microsoft Graph tools go here
+    #     prompt="THI specialist: timetables, grades, rooms.",
+    #     name="thi_agent",
+    # )
+
+    # -- Supervisor ----------------------------------------------------------
+
+    supervisor = create_supervisor(
+        agents=[neuland_agent, moodle_agent, web_agent, notes_agent],
+        model=llm,
+        prompt=_SUPERVISOR_PROMPT,
+    ).compile(checkpointer=checkpointer)
+
+    return supervisor
+
+
+# Module-level export — referenced by langgraph.json ("./main.py:graph")
+# and by server.py / __main__.py via `from agent.graph import build_agent`.
+graph = build_agent()

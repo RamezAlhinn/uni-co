@@ -24,21 +24,35 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
 
 def _format_reply(messages: Iterable[BaseMessage]) -> str:
-    """Return the last assistant text message from an agent response."""
+    """Return the last assistant text message from an agent response.
+
+    In the Phase 2 supervisor graph, the final AIMessage from the supervisor
+    is often empty (content=[]) and there are intermediate "Transferring back"
+    handoff messages. We skip those and return the last substantive reply from
+    any specialist agent.
+    """
     for msg in reversed(list(messages)):
-        if isinstance(msg, AIMessage):
-            content = msg.content
-            if isinstance(content, str):
-                return content
-            if isinstance(content, list):
-                parts: list[str] = []
-                for block in content:
-                    if isinstance(block, dict) and block.get("type") == "text":
-                        parts.append(str(block.get("text", "")))
-                    elif isinstance(block, str):
-                        parts.append(block)
-                if parts:
-                    return "\n".join(p for p in parts if p)
+        if not isinstance(msg, AIMessage):
+            continue
+        content = msg.content
+        # Skip empty supervisor messages (content=[] or "")
+        if not content:
+            continue
+        if isinstance(content, str):
+            text = content.strip()
+            # Skip langgraph-supervisor handoff messages
+            if text and "Transferring back to supervisor" not in text:
+                return text
+        if isinstance(content, list):
+            parts: list[str] = []
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "text":
+                    parts.append(str(block.get("text", "")))
+                elif isinstance(block, str):
+                    parts.append(block)
+            text = "\n".join(p for p in parts if p).strip()
+            if text and "Transferring back to supervisor" not in text:
+                return text
     return "(no assistant reply)"
 
 
@@ -49,9 +63,12 @@ async def _run_once(
 
     Uses ``ainvoke`` so async tools (Neuland httpx, Moodle Playwright) run
     correctly — the sync ``invoke`` path can't drive StructuredTool coroutines.
+    The ``thread_id`` config key is required by the Phase 2 supervisor's
+    InMemorySaver checkpointer.
     """
     history = [*history, HumanMessage(content=user_text)]
-    result = await agent.ainvoke({"messages": history})
+    config = {"configurable": {"thread_id": "cli-session"}}
+    result = await agent.ainvoke({"messages": history}, config=config)
     new_messages = result.get("messages", history)
     return _format_reply(new_messages), list(new_messages)
 

@@ -18,11 +18,15 @@ cheap for the LLM to reason over and serialises cleanly to JSON.
 
 from __future__ import annotations
 
+import os
+import smtplib
 from datetime import date, datetime
+from email.mime.text import MIMEText
 from typing import Any
 
 import httpx
 from langchain_core.tools import tool
+from langgraph.types import interrupt
 
 NEULAND_GQL_URL = "https://api.neuland.app/graphql"
 NEULAND_USER_AGENT = "neuland.app-native/2.0.0 (+https://neuland.app)"
@@ -355,10 +359,125 @@ async def get_career_events() -> list[dict[str, Any]]:
     ]
 
 
+@tool
+async def register_for_sports(sport_id: str) -> str:
+    """Register the student for a university sports course by its ID.
+
+    Fetches the course details, drafts a registration email in German,
+    and pauses for user confirmation via LangGraph interrupt() before
+    sending. If DEMO_MODE=true, simulates the send without using SMTP.
+
+    Args:
+        sport_id: The course ID from the universitySports GraphQL query.
+                  Ask the user to clarify if the ID is not clear.
+    """
+    # Fetch all sports and find the requested course.
+    all_sports_data = await _gql(_SPORTS_QUERY)
+    items = all_sports_data.get("universitySports") or []
+
+    course_raw = next((s for s in items if s.get("id") == sport_id), None)
+    if course_raw is None:
+        available = ", ".join(s.get("id", "?") for s in items[:10])
+        return (
+            f"Kurs mit ID '{sport_id}' nicht gefunden. "
+            f"Verfügbare IDs (Auszug): {available}. "
+            "Bitte rufe zuerst get_university_sports auf und wähle eine gültige ID."
+        )
+
+    # No registration needed — just show up.
+    if not course_raw.get("requiresRegistration"):
+        loc = course_raw.get("location", "?")
+        wd = course_raw.get("weekday", "?")
+        st = course_raw.get("startTime", "?")
+        title = _pick_locale(course_raw.get("title")) or sport_id
+        return (
+            f"Keine Anmeldung nötig — einfach erscheinen bei {loc} "
+            f"am {wd} um {st} für '{title}'."
+        )
+
+    # Prefer invitation link over email.
+    invitation_link = course_raw.get("invitationLink")
+    if invitation_link:
+        interrupt({
+            "action": "open_url",
+            "url": invitation_link,
+            "sport_title": _pick_locale(course_raw.get("title")),
+            "weekday": course_raw.get("weekday"),
+            "startTime": course_raw.get("startTime"),
+            "endTime": course_raw.get("endTime"),
+            "location": course_raw.get("location"),
+        })
+        return f"Registrierungslink geöffnet für '{_pick_locale(course_raw.get('title'))}'."
+
+    # Email-based registration.
+    email_addr = course_raw.get("eMail")  # capital M — confirmed field name
+    if email_addr:
+        title_de = (course_raw.get("title") or {}).get("de") or _pick_locale(course_raw.get("title")) or sport_id
+        weekday = course_raw.get("weekday", "?")
+        start_time = course_raw.get("startTime", "?")
+        end_time = course_raw.get("endTime", "?")
+        location = course_raw.get("location", "?")
+        username = os.environ.get("THI_USERNAME", "student")
+
+        draft_body = (
+            f"Sehr geehrte/r Kursleiter/in,\n\n"
+            f"ich würde mich gerne für den Kurs '{title_de}' anmelden "
+            f"({weekday}, {start_time}\u2013{end_time}, {location}).\n\n"
+            f"Ich bitte Sie, mich für diesen Kurs zu registrieren.\n\n"
+            f"Mit freundlichen Grüßen,\n{username}"
+        )
+
+        payload = {
+            "action": "confirm_email",
+            "sport_title": title_de,
+            "weekday": weekday,
+            "startTime": start_time,
+            "endTime": end_time,
+            "location": location,
+            "to": email_addr,
+            "subject": f"Anmeldung {title_de}",
+            "draft": draft_body,
+        }
+
+        response = interrupt(payload)
+
+        if response and response.get("approved"):
+            # DEMO_MODE guard — SMTP blocked on THI M365, simulate send.
+            if os.environ.get("DEMO_MODE") == "true":
+                return f"\u2713 [DEMO] Anmeldung simuliert für {title_de}"
+
+            username = os.environ["THI_USERNAME"]
+            password = os.environ["THI_PASSWORD"]
+            from_addr = f"{username}@thi.de"
+            final_draft = response.get("draft", draft_body)
+
+            msg = MIMEText(final_draft, "plain", "utf-8")
+            msg["From"] = from_addr
+            msg["To"] = email_addr
+            msg["Subject"] = f"Anmeldung {title_de}"
+
+            with smtplib.SMTP("smtp.office365.com", 587) as s:
+                s.ehlo()
+                s.starttls()
+                s.login(from_addr, password)
+                s.sendmail(from_addr, email_addr, msg.as_string())
+            del password  # MANDATORY — delete credentials from memory immediately
+            return f"\u2713 Anmeldung gesendet an {email_addr}"
+
+        return "Anmeldung abgebrochen."
+
+    # No registration method available.
+    return (
+        "Keine Registrierungsmethode gefunden. "
+        "Prüfe https://www.thi.de/en/service/sports/ direkt."
+    )
+
+
 NEULAND_TOOLS = [
     get_mensa_menu,
     get_university_sports,
     get_campus_events,
     get_announcements,
     get_career_events,
+    register_for_sports,
 ]
