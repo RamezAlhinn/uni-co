@@ -38,6 +38,17 @@ class NeulandGraphQLError(RuntimeError):
 
 
 # ---------------------------------------------------------------------------
+# In-memory TTL cache — keeps Neuland data fresh for 5 minutes.
+# Avoids redundant GraphQL round-trips during repeated demo queries.
+# ---------------------------------------------------------------------------
+
+import time as _time
+
+_GQL_CACHE: dict[str, tuple[dict[str, Any], float]] = {}
+_CACHE_TTL: float = 300.0  # 5 minutes
+
+
+# ---------------------------------------------------------------------------
 # Transport
 # ---------------------------------------------------------------------------
 
@@ -70,6 +81,18 @@ async def _gql(query: str, variables: dict[str, Any] | None = None) -> dict[str,
     data = body.get("data")
     if data is None:
         raise NeulandGraphQLError(f"Neuland GraphQL missing 'data': {body}")
+    return data
+
+
+async def _gql_cached(query: str, cache_key: str) -> dict[str, Any]:
+    """Return cached GraphQL result or fetch and cache for ``_CACHE_TTL`` seconds."""
+    now = _time.monotonic()
+    if cache_key in _GQL_CACHE:
+        cached_data, cached_at = _GQL_CACHE[cache_key]
+        if now - cached_at < _CACHE_TTL:
+            return cached_data
+    data = await _gql(query)
+    _GQL_CACHE[cache_key] = (data, now)
     return data
 
 
@@ -141,7 +164,7 @@ async def get_mensa_menu(day: str | None = None) -> list[dict[str, Any]]:
             ],
         }
     """
-    data = await _gql(_FOOD_QUERY)
+    data = await _gql_cached(_FOOD_QUERY, cache_key="mensa_menu")
     food = data.get("food") or {}
 
     # The backend returns a single merged object when one location is
@@ -226,7 +249,7 @@ async def get_university_sports() -> list[dict[str, Any]]:
             "email": "sports@thi.de"
         }
     """
-    data = await _gql(_SPORTS_QUERY)
+    data = await _gql_cached(_SPORTS_QUERY, cache_key="university_sports")
     items = data.get("universitySports") or []
     return [
         {
@@ -270,7 +293,7 @@ async def get_campus_events() -> list[dict[str, Any]]:
 
     Each item: ``{id, title, description, location, start, end}``.
     """
-    data = await _gql(_CAMPUS_EVENTS_QUERY)
+    data = await _gql_cached(_CAMPUS_EVENTS_QUERY, cache_key="campus_events")
     items = data.get("neulandEvents") or []
     return [
         {
@@ -308,7 +331,7 @@ query AppAnnouncements {
 @tool
 async def get_announcements() -> list[dict[str, Any]]:
     """Return active in-app announcements (sorted high-priority first)."""
-    data = await _gql(_ANNOUNCEMENTS_QUERY)
+    data = await _gql_cached(_ANNOUNCEMENTS_QUERY, cache_key="announcements")
     items = data.get("appAnnouncements") or []
     shaped = [
         {
@@ -346,7 +369,7 @@ query CareerServiceEvents {
 @tool
 async def get_career_events() -> list[dict[str, Any]]:
     """Return upcoming THI career-service events (career fairs, workshops)."""
-    data = await _gql(_CAREER_EVENTS_QUERY)
+    data = await _gql_cached(_CAREER_EVENTS_QUERY, cache_key="career_events")
     items = data.get("careerServiceEvents") or []
     return [
         {
