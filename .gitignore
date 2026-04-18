@@ -1,6 +1,61 @@
+# Secrets — never commit
 .env
-*.pyc
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
 __pycache__/
-.venv/
+*.py[cod]
+*$py.class
 *.egg-info/
+.eggs/
+*.egg
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Node / frontend (also covered under frontend/.gitignore; listed here for repo-wide clones)
+node_modules/
+.npm
+.eslintcache
+*.tsbuildinfo
+
+# Next.js
+.next/
+out/
+.vercel
+
+# Test / coverage
+coverage/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# LangGraph API (local dev)
+.langgraph_api/
+
+# IDE / OS
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+
+# Playwright storage_state caches (contain session cookies)
+.moodle_state.json
+.uni-co/

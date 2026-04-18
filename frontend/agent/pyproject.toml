@@ -1,0 +1,23 @@
+[project]
+name = "uni-co-frontend-agent"
+version = "0.1.0"
+description = "LangGraph server wrapper that serves the Uni-Co build_agent to the AG-UI frontend"
+requires-python = ">=3.12"
+dependencies = [
+  # Pulls in langchain-aws, langchain-core, langgraph, httpx, playwright,
+  # pydantic-settings, boto3, etc. — everything build_agent() needs.
+  "uni-co",
+  # LangGraph dev server + CopilotKit runtime; these are specific to
+  # running the graph as an HTTP service for the Next.js frontend.
+  "langgraph-cli[inmem]>=0.4.11",
+  "langgraph-api>=0.7.70",
+  "copilotkit==0.1.87",
+  "langsmith>=0.4.49",
+  "uvicorn>=0.29.0,<1.0.0",
+  "fastapi>=0.115.5,<1.0.0",
+]
+
+[tool.uv.sources]
+# Resolve the parent Uni-Co project from the repo root. Editable so
+# edits to agent/graph.py are picked up without reinstalling.
+uni-co = { path = "../..", editable = true }
