@@ -15,6 +15,8 @@ export default function Scene() {
       camera={{ position: [9, 6, 9], fov: 50 }}
     >
       <Stats />
+      {/* Cinematic depth fog */}
+      <fog attach="fog" args={["#0A0A0A", 15, 35]} />
       <Lights />
       <Building />
       <DataCards />

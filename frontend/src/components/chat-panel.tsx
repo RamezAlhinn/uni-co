@@ -14,14 +14,49 @@ const SUGGESTED_PROMPTS = [
   "Welche Deadlines habe ich diese Woche?",
 ]
 
+function PromptPill({ prompt, onClick }: { prompt: string; onClick: () => void }) {
+  const [hovered, setHovered] = useState(false)
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered ? "rgba(170,255,0,0.06)" : "rgba(255,255,255,0.03)",
+        border: `1px solid ${hovered ? "rgba(170,255,0,0.4)" : "#1A1A3E"}`,
+        borderRadius: 8,
+        padding: "10px 12px",
+        color: hovered ? "#DDDDDD" : "#AAAAAA",
+        fontFamily: "JetBrains Mono, monospace",
+        fontSize: 12,
+        cursor: "pointer",
+        textAlign: "left",
+        lineHeight: 1.4,
+        transition: "border-color 0.15s, color 0.15s, background 0.15s",
+      }}
+    >
+      {prompt}
+    </button>
+  )
+}
+
 export default function ChatPanel() {
   const { visibleMessages, appendMessage, isLoading } = useCopilotChat()
   const isThinking = useSceneStore((s) => s.isThinking)
   const [input, setInput] = useState("")
+  const [focused, setFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const timestampsRef = useRef<Map<number, string>>(new Map())
 
+  // Record timestamp for each new message
   useEffect(() => {
+    visibleMessages.forEach((_, i) => {
+      if (!timestampsRef.current.has(i)) {
+        const now = new Date()
+        timestampsRef.current.set(i, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
+      }
+    })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [visibleMessages])
 
@@ -48,6 +83,8 @@ export default function ChatPanel() {
   }
 
   const showEmpty = visibleMessages.length === 0
+  const hasInput = input.trim().length > 0
+  const isDisabled = !hasInput || isLoading
 
   return (
     <div
@@ -63,20 +100,19 @@ export default function ChatPanel() {
       {/* ToolBridge — wires CopilotKit tool events to Zustand */}
       <ToolBridge />
 
-      {/* Progress bar */}
+      {/* Progress bar — 2px lime, animates width 0→100% */}
       <AnimatePresence>
         {(isLoading || isThinking) && (
           <motion.div
             key="progress"
-            initial={{ scaleX: 0, transformOrigin: "left" }}
-            animate={{ scaleX: 1, transformOrigin: "left" }}
+            initial={{ width: "0%" }}
+            animate={{ width: "100%" }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 2, ease: "easeInOut" }}
+            transition={{ duration: 2.5, ease: "easeInOut" }}
             style={{
               position: "absolute",
               top: 0,
               left: 0,
-              right: 0,
               height: 2,
               background: "#AAFF00",
               zIndex: 10,
@@ -87,10 +123,11 @@ export default function ChatPanel() {
 
       {/* Messages */}
       <div
+        className="chat-scroll"
         style={{
           flex: 1,
           overflowY: "auto",
-          padding: "16px 16px 0",
+          padding: "20px 20px 80px",
           display: "flex",
           flexDirection: "column",
           gap: 12,
@@ -104,19 +141,29 @@ export default function ChatPanel() {
               alignItems: "center",
               justifyContent: "center",
               height: "100%",
-              gap: 24,
+              gap: 12,
             }}
           >
             <span
               style={{
-                fontFamily: "JetBrains Mono, monospace",
-                fontSize: 32,
-                fontWeight: 700,
-                color: "#AAFF00",
-                letterSpacing: "0.05em",
+                fontFamily: "Inter, sans-serif",
+                fontSize: 36,
+                fontWeight: 800,
+                color: "#FFFFFF",
+                letterSpacing: "-0.02em",
               }}
             >
               Uni-Co
+            </span>
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontSize: 16,
+                color: "#AAFF00",
+                marginBottom: 20,
+              }}
+            >
+              Your university, on autopilot.
             </span>
             <div
               style={{
@@ -128,35 +175,11 @@ export default function ChatPanel() {
               }}
             >
               {SUGGESTED_PROMPTS.map((prompt) => (
-                <button
+                <PromptPill
                   key={prompt}
-                  onClick={() => {
-                    appendMessage(new TextMessage({ content: prompt, role: Role.User }))
-                  }}
-                  style={{
-                    background: "rgba(255,255,255,0.03)",
-                    border: "1px solid #1A1A3E",
-                    borderRadius: 8,
-                    padding: "10px 12px",
-                    color: "#AAAAAA",
-                    fontFamily: "JetBrains Mono, monospace",
-                    fontSize: 12,
-                    cursor: "pointer",
-                    textAlign: "left",
-                    lineHeight: 1.4,
-                    transition: "border-color 0.15s, color 0.15s",
-                  }}
-                  onMouseEnter={(e) => {
-                    ;(e.currentTarget as HTMLButtonElement).style.borderColor = "#AAFF0066"
-                    ;(e.currentTarget as HTMLButtonElement).style.color = "#CCCCCC"
-                  }}
-                  onMouseLeave={(e) => {
-                    ;(e.currentTarget as HTMLButtonElement).style.borderColor = "#1A1A3E"
-                    ;(e.currentTarget as HTMLButtonElement).style.color = "#AAAAAA"
-                  }}
-                >
-                  {prompt}
-                </button>
+                  prompt={prompt}
+                  onClick={() => appendMessage(new TextMessage({ content: prompt, role: Role.User }))}
+                />
               ))}
             </div>
           </div>
@@ -164,12 +187,14 @@ export default function ChatPanel() {
           visibleMessages.map((msg, i) => {
             const isUser = (msg as { role?: string }).role === Role.User
             const content = "content" in msg ? String((msg as { content?: unknown }).content) : ""
+            const timestamp = timestampsRef.current.get(i) ?? ""
             return (
               <div
                 key={i}
                 style={{
                   display: "flex",
-                  justifyContent: isUser ? "flex-end" : "flex-start",
+                  flexDirection: "column",
+                  alignItems: isUser ? "flex-end" : "flex-start",
                 }}
               >
                 <div
@@ -180,9 +205,10 @@ export default function ChatPanel() {
                     background: isUser ? "rgba(170,255,0,0.06)" : "rgba(255,255,255,0.03)",
                     borderLeft: isUser ? "none" : "2px solid #1A1A3E",
                     borderRight: isUser ? "2px solid #AAFF0066" : "none",
-                    fontFamily: "JetBrains Mono, monospace",
+                    fontFamily: isUser ? "Inter, sans-serif" : "JetBrains Mono, monospace",
                     fontSize: isUser ? 14 : 13,
-                    color: isUser ? "#CCCCCC" : "#BBBBBB",
+                    fontWeight: isUser ? 500 : 400,
+                    color: isUser ? "#FFFFFF" : "#DDDDDD",
                     lineHeight: 1.6,
                     whiteSpace: "pre-wrap",
                     wordBreak: "break-word",
@@ -190,6 +216,18 @@ export default function ChatPanel() {
                 >
                   {content}
                 </div>
+                {timestamp && (
+                  <span
+                    style={{
+                      fontFamily: "JetBrains Mono, monospace",
+                      fontSize: 11,
+                      color: "#555",
+                      marginTop: 2,
+                    }}
+                  >
+                    {timestamp}
+                  </span>
+                )}
               </div>
             )
           })
@@ -205,6 +243,7 @@ export default function ChatPanel() {
           display: "flex",
           gap: 8,
           alignItems: "flex-end",
+          background: "#070714",
         }}
       >
         <textarea
@@ -212,6 +251,8 @@ export default function ChatPanel() {
           value={input}
           onChange={handleTextareaChange}
           onKeyDown={handleKeyDown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder="Frag Uni-Co..."
           rows={1}
           style={{
@@ -219,7 +260,7 @@ export default function ChatPanel() {
             minHeight: 48,
             maxHeight: 160,
             background: "rgba(255,255,255,0.03)",
-            border: "1px solid #1A1A3E",
+            border: `1px solid ${focused ? "rgba(170,255,0,0.4)" : "#1A1A3E"}`,
             borderRadius: 8,
             padding: "12px 14px",
             color: "#CCCCCC",
@@ -228,30 +269,44 @@ export default function ChatPanel() {
             resize: "none",
             outline: "none",
             overflowY: "auto",
+            transition: "border-color 0.2s",
           }}
         />
         <button
           onClick={send}
-          disabled={!input.trim() || isLoading}
+          disabled={isDisabled}
           style={{
             width: 48,
             height: 48,
             borderRadius: 8,
-            background: input.trim() && !isLoading ? "#AAFF00" : "#1A1A3E",
+            background: isDisabled ? "#333" : "#AAFF00",
             border: "none",
-            cursor: input.trim() && !isLoading ? "pointer" : "default",
-            color: input.trim() && !isLoading ? "#000" : "#444",
+            cursor: isDisabled ? "default" : "pointer",
+            color: isDisabled ? "#666" : "#000",
             fontSize: 18,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            transition: "background 0.15s",
+            transition: "background 0.15s, color 0.15s",
             flexShrink: 0,
           }}
         >
           ↑
         </button>
       </div>
+
+      <style>{`
+        .chat-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(170,255,0,0.3) transparent;
+        }
+        .chat-scroll::-webkit-scrollbar { width: 4px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+        .chat-scroll::-webkit-scrollbar-thumb {
+          background: rgba(170,255,0,0.3);
+          border-radius: 2px;
+        }
+      `}</style>
     </div>
   )
 }

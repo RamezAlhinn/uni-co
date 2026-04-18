@@ -16,19 +16,27 @@ const CAMERA_PRESETS: Record<SceneCard | "null", [number, number, number]> = {
   null:   [9, 6, 9],
 }
 
+const _target = new THREE.Vector3()
+
 export default function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null!)
   const { camera } = useThree()
   const activeCard = useSceneStore((s) => s.activeCard)
 
-  // Smooth camera glide toward preset position
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const key = activeCard ?? "null"
-    const target = CAMERA_PRESETS[key]
-    camera.position.lerp(new THREE.Vector3(...target), 0.04)
+    const preset = CAMERA_PRESETS[key]
+
+    // Smooth camera glide toward preset
+    _target.set(...preset)
+    camera.position.lerp(_target, 0.04)
+
+    // Idle camera bob (only when no card active and auto-rotating)
+    if (!activeCard) {
+      camera.position.y += Math.sin(clock.elapsedTime * 0.3) * 0.02
+    }
 
     if (controlsRef.current) {
-      // Disable autoRotate when a card is active
       controlsRef.current.autoRotate = activeCard === null
     }
   })
@@ -38,6 +46,8 @@ export default function CameraRig() {
       ref={controlsRef}
       autoRotate
       autoRotateSpeed={0.5}
+      enableDamping
+      dampingFactor={0.05}
       enablePan={false}
       enableZoom={false}
       minPolarAngle={Math.PI / 6}
