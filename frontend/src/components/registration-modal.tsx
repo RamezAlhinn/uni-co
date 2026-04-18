@@ -22,18 +22,36 @@ type RegistrationPayload = {
   [key: string]: unknown
 }
 
+// Derive sport emoji from title string
+function sportEmoji(title?: string): string {
+  if (!title) return "🏋"
+  const t = title.toLowerCase()
+  if (t.includes("fußball") || t.includes("football") || t.includes("soccer") || t.includes("volleyball")) return "⚽"
+  if (t.includes("tennis") || t.includes("badminton")) return "🎾"
+  if (t.includes("tanz") || t.includes("dance") || t.includes("zumba")) return "💃"
+  if (t.includes("klettern") || t.includes("climb") || t.includes("boulder")) return "🧗"
+  if (t.includes("lauf") || t.includes("run") || t.includes("jogging")) return "🏃"
+  if (t.includes("schwimm") || t.includes("swim")) return "🏊"
+  if (t.includes("yoga") || t.includes("pilates")) return "🧘"
+  if (t.includes("basketball")) return "🏀"
+  return "🏋"
+}
+
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true"
+
 export default function RegistrationModal() {
   const setActiveCard = useSceneStore((s) => s.setActiveCard)
   const clearInterrupt = useSceneStore((s) => s.clearInterrupt)
   const setInterrupt = useSceneStore((s) => s.setInterrupt)
   const interruptPayload = useSceneStore((s) => s.interruptPayload) as RegistrationPayload | null
 
-  // Store the resolve function when a real backend interrupt arrives
   const resolveRef = useRef<((v: unknown) => void) | null>(null)
 
-  // Sent state for button morph
-  const [sent, setSent] = useState(false)
+  // "idle" | "sending" | "sent"
+  const [sendState, setSendState] = useState<"idle" | "sending" | "sent">("idle")
   const [editedDraft, setEditedDraft] = useState("")
+  const [draftFocused, setDraftFocused] = useState(false)
+  const [abbrechenHovered, setAbbrechenHovered] = useState(false)
 
   useEffect(() => {
     if (interruptPayload?.draft) {
@@ -41,13 +59,16 @@ export default function RegistrationModal() {
     }
   }, [interruptPayload?.draft])
 
-  // Bridge real backend interrupts → Zustand so the modal renders
+  // Reset send state when modal opens
+  useEffect(() => {
+    if (interruptPayload) setSendState("idle")
+  }, [interruptPayload])
+
   useInterrupt<RegistrationPayload>({
     agentId: "uni_co",
     enabled: (event: InterruptEvent<RegistrationPayload>) =>
       event.value?.action === "confirm_email" || event.value?.action === "open_url",
     render: ({ event, resolve }) => {
-      // Store resolve + push to Zustand (modal renders from Zustand below)
       resolveRef.current = resolve
       setInterrupt(event.value as Record<string, unknown>)
       return <></>
@@ -55,26 +76,39 @@ export default function RegistrationModal() {
   })
 
   if (!interruptPayload) return null
+  if (typeof document === "undefined") return null
 
   const payload = interruptPayload
+  const emoji = sportEmoji(payload.sport_title)
+  const charCount = editedDraft.length
 
   const handleSenden = () => {
-    setSent(true)
-    confetti({
-      particleCount: 120,
-      spread: 70,
-      colors: ["#AAFF00", "#ffffff", "#00ff88"],
-    })
-    if (resolveRef.current) {
-      resolveRef.current({ approved: true, draft: editedDraft })
-      resolveRef.current = null
-    }
-    setActiveCard("sports")
+    // Step 1: immediate → "sending"
+    setSendState("sending")
+
     setTimeout(() => {
-      setSent(false)
-      setActiveCard(null)
-      clearInterrupt()
-    }, 2000)
+      // Step 2: after 800ms → "sent" + confetti
+      setSendState("sent")
+      confetti({
+        particleCount: 120,
+        spread: 70,
+        colors: ["#AAFF00", "#ffffff", "#00ff88"],
+      })
+      if (resolveRef.current) {
+        resolveRef.current({ approved: true, draft: editedDraft })
+        resolveRef.current = null
+      }
+
+      // Step 3: after 300ms more → sports card turns lime
+      setTimeout(() => setActiveCard("sports"), 300)
+
+      // Step 4: after 1500ms more → close modal
+      setTimeout(() => {
+        setSendState("idle")
+        setActiveCard(null)
+        clearInterrupt()
+      }, 1500)
+    }, 800)
   }
 
   const handleAbbrechen = () => {
@@ -94,7 +128,7 @@ export default function RegistrationModal() {
     clearInterrupt()
   }
 
-  if (typeof document === "undefined") return null
+  const isBusy = sendState !== "idle"
 
   return createPortal(
     <AnimatePresence>
@@ -114,36 +148,51 @@ export default function RegistrationModal() {
           padding: 24,
           zIndex: 9999,
           borderRadius: "12px 12px 0 0",
+          maxHeight: "80vh",
+          overflowY: "auto",
         }}
       >
-        {/* Sport title */}
-        <p
-          style={{
-            color: "#AAFF00",
-            fontFamily: "JetBrains Mono, monospace",
-            fontSize: 16,
-            fontWeight: 700,
-            margin: "0 0 4px",
-          }}
-        >
-          {payload.sport_title ?? "Sportregistrierung"}
-        </p>
+        {/* Header: emoji + title */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+          <span style={{ fontSize: 32 }}>{emoji}</span>
+          <div>
+            <h2
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontSize: 28,
+                fontWeight: 800,
+                color: "#FFFFFF",
+                margin: 0,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {payload.sport_title ?? "Sportregistrierung"}
+            </h2>
+          </div>
+        </div>
 
-        {/* Details row */}
+        {/* Details row pills */}
         {(payload.weekday || payload.startTime) && (
-          <p
-            style={{
-              color: "#AAFF00",
-              fontFamily: "JetBrains Mono, monospace",
-              fontSize: 13,
-              margin: "0 0 16px",
-              opacity: 0.8,
-            }}
-          >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
             {[payload.weekday, payload.startTime && payload.endTime && `${payload.startTime}–${payload.endTime}`, payload.location]
               .filter(Boolean)
-              .join(" · ")}
-          </p>
+              .map((item, i) => (
+                <span
+                  key={i}
+                  style={{
+                    fontFamily: "JetBrains Mono, monospace",
+                    fontSize: 12,
+                    color: "#AAFF00",
+                    background: "rgba(170,255,0,0.08)",
+                    border: "1px solid rgba(170,255,0,0.2)",
+                    borderRadius: 99,
+                    padding: "3px 10px",
+                  }}
+                >
+                  {item}
+                </span>
+              ))}
+          </div>
         )}
 
         {payload.action === "open_url" ? (
@@ -166,14 +215,17 @@ export default function RegistrationModal() {
             <button
               onClick={handleAbbrechen}
               style={{
-                background: "transparent",
+                background: abbrechenHovered ? "rgba(255,68,68,0.08)" : "transparent",
                 color: "#EF4444",
                 border: "1px solid #EF4444",
                 padding: "8px 24px",
                 fontFamily: "JetBrains Mono, monospace",
                 borderRadius: 4,
                 cursor: "pointer",
+                transition: "background 0.15s",
               }}
+              onMouseEnter={() => setAbbrechenHovered(true)}
+              onMouseLeave={() => setAbbrechenHovered(false)}
             >
               Schließen
             </button>
@@ -183,15 +235,7 @@ export default function RegistrationModal() {
             {/* To: field */}
             {payload.to && (
               <div style={{ marginBottom: 8 }}>
-                <span
-                  style={{
-                    fontFamily: "JetBrains Mono, monospace",
-                    fontSize: 11,
-                    color: "#555577",
-                    display: "block",
-                    marginBottom: 2,
-                  }}
-                >
+                <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "#555577", display: "block", marginBottom: 2 }}>
                   An:
                 </span>
                 <input
@@ -206,6 +250,7 @@ export default function RegistrationModal() {
                     border: "1px solid #1A1A3E",
                     padding: "6px 10px",
                     borderRadius: 4,
+                    boxSizing: "border-box",
                   }}
                 />
               </div>
@@ -215,6 +260,9 @@ export default function RegistrationModal() {
             <textarea
               value={editedDraft}
               onChange={(e) => setEditedDraft(e.target.value)}
+              onFocus={() => setDraftFocused(true)}
+              onBlur={() => setDraftFocused(false)}
+              placeholder="Email wird geladen..."
               style={{
                 width: "100%",
                 minHeight: 120,
@@ -222,52 +270,79 @@ export default function RegistrationModal() {
                 fontSize: 12,
                 background: "#050510",
                 color: "#CCCCCC",
-                border: "1px solid #1A1A3E",
+                border: `1px solid ${draftFocused ? "rgba(170,255,0,0.3)" : "#1A1A3E"}`,
                 padding: 8,
                 borderRadius: 4,
                 resize: "vertical",
-                marginBottom: 12,
+                marginBottom: 4,
+                boxSizing: "border-box",
+                outline: "none",
+                transition: "border-color 0.2s",
               }}
             />
+            <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "#555", marginBottom: 12 }}>
+              {charCount} Zeichen
+            </div>
 
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
               <button
                 onClick={handleSenden}
-                disabled={sent}
+                disabled={isBusy}
                 style={{
-                  background: sent ? "#00AA00" : "#AAFF00",
+                  background: sendState === "sent" ? "#00AA00" : "#AAFF00",
                   color: "#000",
                   padding: "8px 24px",
                   fontFamily: "JetBrains Mono, monospace",
                   fontWeight: 700,
                   borderRadius: 4,
                   border: 0,
-                  cursor: sent ? "default" : "pointer",
+                  cursor: isBusy ? "default" : "pointer",
                   transition: "background 0.3s",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
                 }}
               >
-                {sent ? "✓ Gesendet!" : "Senden"}
+                {sendState === "sending" && (
+                  <span style={{ display: "inline-block", animation: "spin 0.8s linear infinite" }}>⟳</span>
+                )}
+                {sendState === "idle" && "Senden"}
+                {sendState === "sending" && "Wird gesendet..."}
+                {sendState === "sent" && "✓ Gesendet!"}
               </button>
               <button
                 onClick={handleAbbrechen}
-                disabled={sent}
+                disabled={isBusy}
+                onMouseEnter={() => setAbbrechenHovered(true)}
+                onMouseLeave={() => setAbbrechenHovered(false)}
                 style={{
-                  background: "transparent",
+                  background: abbrechenHovered ? "rgba(255,68,68,0.08)" : "transparent",
                   color: "#EF4444",
                   border: "1px solid #EF4444",
                   padding: "8px 24px",
                   fontFamily: "JetBrains Mono, monospace",
                   borderRadius: 4,
-                  cursor: "pointer",
+                  cursor: isBusy ? "default" : "pointer",
+                  transition: "background 0.15s",
                 }}
               >
                 Abbrechen
               </button>
             </div>
+
+            {/* Disclaimer */}
+            <p style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 11, color: "#555", margin: 0 }}>
+              {DEMO_MODE ? "[DEMO] Simulation aktiv" : "Gesendet über THI Moodle-System"}
+            </p>
           </>
         )}
       </motion.div>
+      <style>{`
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      `}</style>
     </AnimatePresence>,
     document.body
   )
 }
+
+
