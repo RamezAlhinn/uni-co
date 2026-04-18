@@ -1,5 +1,6 @@
 "use client"
 import { Canvas } from "@react-three/fiber"
+import { Stars } from "@react-three/drei"
 import { useMemo } from "react"
 import * as THREE from "three"
 import Lights from "./lights"
@@ -52,20 +53,23 @@ export default function Scene() {
     <Canvas
       shadows
       gl={{ antialias: true }}
-      camera={{ position: [7, 4, 7], fov: 50 }}
+      camera={{ position: [10, 5, 12], fov: 38 }}
     >
-      {/* Closer fog range — building pops, far cards hazy */}
-      <fog attach="fog" args={["#0A0A0A", 12, 28]} />
+      {/* Slightly blue-tinted dark fog — architectural depth */}
+      <fog attach="fog" args={["#050508", 15, 35]} />
       <Lights />
       <Building />
       <DataCards />
       <Particles />
       <CameraRig />
 
-      {/* Ground plane */}
+      {/* Stars — true night sky backdrop */}
+      <Stars radius={50} depth={50} count={300} factor={4} saturation={0} fade speed={0.5} />
+
+      {/* Ground plane — large reflective dark surface */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[24, 24]} />
-        <meshStandardMaterial color="#111111" />
+        <planeGeometry args={[40, 40]} />
+        <meshStandardMaterial color="#0a0a0a" roughness={0.8} metalness={0.2} />
       </mesh>
 
       {/* Subtle transparent grid */}

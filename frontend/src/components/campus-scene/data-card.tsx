@@ -1,4 +1,4 @@
-﻿import { RoundedBox, Text } from "@react-three/drei"
+﻿import { Box, Text } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { useSpring, animated } from "@react-spring/three"
 import { useRef } from "react"
@@ -26,13 +26,18 @@ const CARD_ICONS: Record<SceneCard, string> = {
 }
 
 const CARDS: CardDef[] = [
-  { id: "mensa",  position: [3.5, 2.5, 2],    rotation: [0, -0.3, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
-  { id: "sports", position: [-3.5, 2.5, 2],   rotation: [0, 0.3, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
-  { id: "moodle", position: [3.5, 2.5, -2],   rotation: [0, -0.5, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.92 },
-  { id: "events", position: [-3.5, 2.5, -2],  rotation: [0, 0.5, 0],     borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.94 },
-  { id: "notes",  position: [0, 4, 3],         rotation: [0, 0, 0],       borderColor: "#6D28D9", glowColor: "#6D28D9", depthScale: 0.88 },
-  { id: "thi",    position: [0, 4.5, -4],      rotation: [0, Math.PI, 0], borderColor: "#EF4444", glowColor: "#EF4444", depthScale: 0.75 },
+  { id: "mensa",  position: [-5, 2, 3],   rotation: [0, 0.3, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "sports", position: [5, 2, 3],    rotation: [0, -0.3, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 1.00 },
+  { id: "moodle", position: [5, 3, -3],   rotation: [0, -0.5, 0],   borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.92 },
+  { id: "events", position: [-5, 3, -2],  rotation: [0, 0.5, 0],    borderColor: "#AAFF00", glowColor: "#AAFF00", depthScale: 0.94 },
+  { id: "notes",  position: [0, 4.5, 4],  rotation: [-0.1, 0, 0],   borderColor: "#8B5CF6", glowColor: "#8B5CF6", depthScale: 0.88 },
+  { id: "thi",    position: [-1, 5, -5],  rotation: [0.2, 0, 0],    borderColor: "#FF4444", glowColor: "#FF4444", depthScale: 0.70 },
 ]
+
+// Card dimensions
+const W = 2.0
+const H = 1.2
+const D = 0.12
 
 function fmtTime(d: Date): string {
   return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })
@@ -50,32 +55,63 @@ function getLastCardTime(cardId: SceneCard, lastToolTime: Record<string, Date>):
   return latest ? fmtTime(latest) : null
 }
 
+// Lime border frame — 4 thin boxes
+function BorderFrame({ color, matRef }: { color: string; matRef: React.RefObject<THREE.MeshStandardMaterial> }) {
+  const hw = W / 2 + 0.03
+  const hh = H / 2 + 0.02
+  return (
+    <>
+      {/* Top */}
+      <Box args={[W + 0.06, 0.04, 0.01]} position={[0, hh, 0.07]}>
+        <meshStandardMaterial ref={matRef} color={color} emissive={color} emissiveIntensity={0.3} />
+      </Box>
+      {/* Bottom */}
+      <Box args={[W + 0.06, 0.04, 0.01]} position={[0, -hh, 0.07]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
+      </Box>
+      {/* Left */}
+      <Box args={[0.04, H + 0.04, 0.01]} position={[-hw, 0, 0.07]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
+      </Box>
+      {/* Right */}
+      <Box args={[0.04, H + 0.04, 0.01]} position={[hw, 0, 0.07]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
+      </Box>
+    </>
+  )
+}
+
 function ThiCard({ card }: { card: CardDef }) {
-  const matRef = useRef<THREE.MeshStandardMaterial>(null!)
+  const bodyRef = useRef<THREE.MeshStandardMaterial>(null!)
+  const borderRef = useRef<THREE.MeshStandardMaterial>(null!)
   useFrame(({ clock }) => {
-    if (matRef.current) {
-      matRef.current.emissiveIntensity = 0.2 + Math.sin(clock.elapsedTime * 1.2) * 0.1
-    }
+    const pulse = 0.2 + Math.sin(clock.elapsedTime * 1.2) * 0.05
+    if (bodyRef.current) bodyRef.current.emissiveIntensity = pulse
+    if (borderRef.current) borderRef.current.emissiveIntensity = 0.2 + Math.sin(clock.elapsedTime * 1.2) * 0.05
   })
   return (
     <group position={card.position} rotation={card.rotation} scale={card.depthScale}>
-      <RoundedBox args={[1.8, 1.1, 0.12]} smoothness={6}>
-        <meshStandardMaterial ref={matRef} color="#060d06" emissive="#EF4444" emissiveIntensity={0.2} />
-      </RoundedBox>
-      <RoundedBox args={[1.85, 1.15, 0.12]} smoothness={6}>
-        <meshBasicMaterial color="#EF4444" wireframe />
-      </RoundedBox>
-      <mesh position={[0, 0, 0.065]}>
-        <planeGeometry args={[1.6, 0.9]} />
-        <meshBasicMaterial color="#050510" transparent opacity={0.75} />
+      {/* Card body */}
+      <Box args={[W, H, D]}>
+        <meshStandardMaterial ref={bodyRef} color="#0f0505" emissive="#FF4444" emissiveIntensity={0.2} />
+      </Box>
+      {/* Face */}
+      <mesh position={[0, 0, D / 2 + 0.001]}>
+        <planeGeometry args={[W - 0.1, H - 0.1]} />
+        <meshBasicMaterial color="#050505" transparent opacity={0.8} />
       </mesh>
-      <Text position={[0, 0.22, 0.076]} fontSize={0.22} anchorX="center" anchorY="middle">
+      {/* Border frame */}
+      <BorderFrame color="#FF4444" matRef={borderRef} />
+      {/* Icon */}
+      <Text position={[0, 0.25, D / 2 + 0.01]} fontSize={0.2} anchorX="center" anchorY="middle">
         {CARD_ICONS[card.id]}
       </Text>
-      <Text position={[0, 0.0, 0.076]} fontSize={0.18} color="#FFFFFF" anchorX="center" anchorY="middle">
+      {/* Label */}
+      <Text position={[0, 0.02, D / 2 + 0.01]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
         {CARD_LABELS[card.id]}
       </Text>
-      <Text position={[0, -0.2, 0.076]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
+      {/* Status */}
+      <Text position={[0, -0.2, D / 2 + 0.01]} fontSize={0.09} color="#FF4444" anchorX="center" anchorY="middle">
         Pending API Key
       </Text>
     </group>
@@ -88,13 +124,13 @@ function DataCard({ card }: { card: CardDef }) {
   const lastToolTime = useSceneStore((s) => s.lastToolTime)
   const isActive = activeCard === card.id || registeredCard === card.id
 
-  const { scale, emissiveIntensity } = useSpring({
-    scale: isActive ? 1.1 * card.depthScale : card.depthScale,
-    emissiveIntensity: isActive ? 1.0 : 0.15,
+  const { scale } = useSpring({
+    scale: isActive ? 1.06 * card.depthScale : card.depthScale,
     config: { tension: 200, friction: 20 },
   })
 
-  const matRef = useRef<THREE.MeshStandardMaterial>(null!)
+  const bodyRef = useRef<THREE.MeshStandardMaterial>(null!)
+  const borderRef = useRef<THREE.MeshStandardMaterial>(null!)
   const flashRef = useRef({ flashing: false, startTime: 0, wasActive: false })
   const groupRef = useRef<THREE.Group>(null!)
 
@@ -108,19 +144,24 @@ function DataCard({ card }: { card: CardDef }) {
       flashRef.current.wasActive = false
       flashRef.current.flashing = false
     }
-    if (matRef.current) {
+
+    if (bodyRef.current && borderRef.current) {
       if (flashRef.current.flashing) {
         const elapsed = now - flashRef.current.startTime
-        if (elapsed < 0.15) {
-          matRef.current.emissiveIntensity = 1.5
-        } else {
-          flashRef.current.flashing = false
-          matRef.current.emissiveIntensity = 1.0
-        }
-      } else if (!isActive) {
-        matRef.current.emissiveIntensity = Math.sin(now * 0.5) * 0.05 + 0.15
+        const v = elapsed < 0.15 ? 1.5 : 1.0
+        bodyRef.current.emissiveIntensity = v
+        borderRef.current.emissiveIntensity = v
+        if (elapsed >= 0.15) flashRef.current.flashing = false
+      } else if (isActive) {
+        bodyRef.current.emissiveIntensity = 1.0
+        borderRef.current.emissiveIntensity = 1.5
+      } else {
+        const idle = Math.sin(now * 0.5) * 0.05 + 0.15
+        bodyRef.current.emissiveIntensity = idle
+        borderRef.current.emissiveIntensity = 0.3
       }
     }
+
     if (groupRef.current) {
       const targetY = isActive
         ? card.position[1] + Math.sin(now * 2) * 0.12
@@ -130,49 +171,71 @@ function DataCard({ card }: { card: CardDef }) {
   })
 
   const lastQueryTime = getLastCardTime(card.id, lastToolTime)
-  const activeGlowColor = card.id === "notes" ? card.borderColor : card.glowColor
+  const notesBg = card.id === "notes" ? "#07050f" : "#050f05"
 
   return (
     <group ref={groupRef} position={card.position} rotation={card.rotation}>
       {isActive && (
-        <pointLight color={activeGlowColor} intensity={1.5} distance={3} />
+        <pointLight color={card.glowColor} intensity={1.5} distance={3} />
       )}
       <animated.group scale={scale}>
-        <RoundedBox args={[1.8, 1.1, 0.12]} smoothness={6}>
-          <animated.meshStandardMaterial
-            ref={matRef}
-            color={isActive ? "#0a1e0a" : "#050f05"}
+        {/* Card body */}
+        <Box args={[W, H, D]}>
+          <meshStandardMaterial
+            ref={bodyRef}
+            color={isActive ? "#0a1e0a" : notesBg}
             emissive={card.borderColor}
-            emissiveIntensity={emissiveIntensity}
+            emissiveIntensity={0.15}
           />
-        </RoundedBox>
-        <RoundedBox args={[1.85, 1.15, 0.12]} smoothness={6}>
-          <meshBasicMaterial color={card.borderColor} wireframe />
-        </RoundedBox>
+        </Box>
+        {/* Dark face plane */}
+        <mesh position={[0, 0, D / 2 + 0.001]}>
+          <planeGeometry args={[W - 0.1, H - 0.1]} />
+          <meshBasicMaterial color="#050510" transparent opacity={0.8} />
+        </mesh>
+        {/* Border frame */}
+        <BorderFrame color={card.borderColor} matRef={borderRef} />
+        {/* Inner glow when active */}
         {isActive && (
-          <RoundedBox args={[1.6, 0.95, 0.10]} smoothness={6}>
+          <Box args={[W - 0.2, H - 0.2, D + 0.01]}>
             <meshStandardMaterial
               color="#000000"
-              emissive={activeGlowColor}
-              emissiveIntensity={0.3}
+              emissive={card.borderColor}
+              emissiveIntensity={0.4}
               transparent
-              opacity={0.5}
+              opacity={0.3}
             />
-          </RoundedBox>
+          </Box>
         )}
-        <mesh position={[0, 0, 0.065]}>
-          <planeGeometry args={[1.6, 0.9]} />
-          <meshBasicMaterial color="#050510" transparent opacity={0.75} />
-        </mesh>
-        <Text position={[0, 0.25, 0.076]} fontSize={0.22} anchorX="center" anchorY="middle">
+        {/* Icon */}
+        <Text position={[0, 0.25, D / 2 + 0.01]} fontSize={0.2} anchorX="center" anchorY="middle">
           {CARD_ICONS[card.id]}
         </Text>
-        <Text position={[0, 0.02, 0.076]} fontSize={0.18} color="#FFFFFF" anchorX="center" anchorY="middle">
+        {/* Label */}
+        <Text position={[0, 0.02, D / 2 + 0.01]} fontSize={0.16} color="#FFFFFF" anchorX="center" anchorY="middle">
           {CARD_LABELS[card.id]}
         </Text>
+        {/* Status line — only show last query time */}
         {lastQueryTime && (
-          <Text position={[0, -0.2, 0.076]} fontSize={0.09} color={isActive ? activeGlowColor : "#555577"} anchorX="center" anchorY="middle">
+          <Text
+            position={[0, -0.2, D / 2 + 0.01]}
+            fontSize={0.09}
+            color={isActive ? card.borderColor : "#555577"}
+            anchorX="center"
+            anchorY="middle"
+          >
             {lastQueryTime}
+          </Text>
+        )}
+        {!lastQueryTime && (
+          <Text
+            position={[0, -0.2, D / 2 + 0.01]}
+            fontSize={0.09}
+            color={isActive ? card.borderColor : "#444455"}
+            anchorX="center"
+            anchorY="middle"
+          >
+            Ready
           </Text>
         )}
       </animated.group>

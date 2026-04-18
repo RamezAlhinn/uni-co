@@ -7,13 +7,13 @@ import { useSceneStore } from "@/lib/scene-store"
 import type { SceneCard } from "@/lib/agent-events"
 
 const CAMERA_PRESETS: Record<SceneCard | "null", [number, number, number]> = {
-  mensa:  [-7, 4, 6],
-  sports: [7, 4, 6],
-  moodle: [0, 6, -5],
-  events: [-6, 5, -4],
-  notes:  [0, 7, 4],
-  thi:    [7, 4, 7],
-  null:   [7, 4, 7],
+  mensa:  [8, 4, 8],
+  sports: [-8, 4, 8],
+  moodle: [-8, 5, -6],
+  events: [8, 5, -5],
+  notes:  [0, 7, 9],
+  thi:    [0, 7, -9],
+  null:   [10, 5, 12],
 }
 
 const _target = new THREE.Vector3()
@@ -45,13 +45,15 @@ export default function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       autoRotate
-      autoRotateSpeed={0.5}
+      autoRotateSpeed={0.3}
       enableDamping
       dampingFactor={0.05}
       enablePan={false}
       enableZoom={false}
-      minPolarAngle={Math.PI / 6}
-      maxPolarAngle={Math.PI / 2.2}
+      minDistance={8}
+      maxDistance={20}
+      minPolarAngle={Math.PI / 8}
+      maxPolarAngle={Math.PI / 2.5}
       target={[0, 2, 0]}
       makeDefault
     />

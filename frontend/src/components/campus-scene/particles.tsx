@@ -9,12 +9,12 @@ const FLOW_COUNT = 40
 const FLOW_FRAMES = 60
 
 const CARD_POSITIONS: Record<SceneCard, [number, number, number]> = {
-  mensa:  [3.5, 2.5, 2],
-  sports: [-3.5, 2.5, 2],
-  moodle: [3.5, 2.5, -2],
-  events: [-3.5, 2.5, -2],
-  notes:  [0, 4, 3],
-  thi:    [0, 4, -3],
+  mensa:  [-5, 2, 3],
+  sports: [5, 2, 3],
+  moodle: [5, 3, -3],
+  events: [-5, 3, -2],
+  notes:  [0, 4.5, 4],
+  thi:    [-1, 5, -5],
 }
 
 const ORIGIN: [number, number, number] = [0, 1.5, 0]

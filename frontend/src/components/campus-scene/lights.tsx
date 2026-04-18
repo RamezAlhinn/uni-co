@@ -1,24 +1,34 @@
 export default function Lights() {
   return (
     <>
-      {/* Ambient reduced so spotlight contrast reads clearly */}
-      <ambientLight intensity={0.2} />
-      <pointLight position={[0, 8, 0]} color="#AAFF00" intensity={1.4} castShadow />
-      <pointLight position={[-5, 3, 5]} color="#ffffff" intensity={0.3} />
-      <hemisphereLight args={["#0A0A2E", "#000000", 0.5]} />
+      {/* Very dim blue-tinted ambient */}
+      <ambientLight color="#111122" intensity={0.3} />
 
-      {/* Architectural spotlight — makes building the focal point */}
-      <spotLight
-        position={[0, 10, 0]}
-        color="#4466ff"
-        intensity={2.0}
-        angle={0.4}
-        penumbra={0.8}
+      {/* Main key light */}
+      <directionalLight
+        position={[5, 10, 5]}
+        color="#ffffff"
+        intensity={0.8}
         castShadow
+        shadow-mapSize={[2048, 2048]}
       />
 
-      {/* Rim light behind building — halo effect */}
-      <pointLight position={[0, 3, -8]} color="#2233ff" intensity={0.8} />
+      {/* Building accent spotlight from front — museum-exhibit lighting */}
+      <spotLight
+        position={[0, 8, 6]}
+        color="#4488ff"
+        intensity={1.5}
+        angle={0.5}
+        penumbra={0.8}
+        castShadow
+        target-position={[0, 2, 0]}
+      />
+
+      {/* Ground bounce — subtle lime glow from below */}
+      <pointLight position={[0, 0.5, 0]} color="#AAFF00" intensity={0.15} distance={8} />
+
+      {/* Rim light behind building — depth separation */}
+      <pointLight position={[0, 3, -8]} color="#2244aa" intensity={0.6} />
     </>
   )
 }
