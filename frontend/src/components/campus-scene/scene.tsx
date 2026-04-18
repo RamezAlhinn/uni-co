@@ -1,9 +1,11 @@
 "use client"
 import { Canvas } from "@react-three/fiber"
+import { Stats } from "@react-three/drei"
 import Lights from "./lights"
 import Building from "./building"
 import DataCards from "./data-card"
 import CameraRig from "./camera-rig"
+import Particles from "./particles"
 
 export default function Scene() {
   return (
@@ -12,9 +14,11 @@ export default function Scene() {
       gl={{ antialias: true }}
       camera={{ position: [9, 6, 9], fov: 50 }}
     >
+      <Stats />
       <Lights />
       <Building />
       <DataCards />
+      <Particles />
       <CameraRig />
 
       {/* Ground plane */}
