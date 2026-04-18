@@ -175,7 +175,7 @@ DONE WHEN: Either "SMTP LOGIN OK" prints successfully, OR DEMO_MODE fallback is 
 ---
 
 ```
-ID: A-O1
+ID: A-O1 [X]
 OWNER: OMAR
 PHASE: A
 PRIORITY: CRITICAL
@@ -211,7 +211,7 @@ DONE WHEN: `npm run build` from frontend/ completes with zero TypeScript errors 
 ---
 
 ```
-ID: A-O2
+ID: A-O2 [X]
 OWNER: OMAR
 PHASE: A
 PRIORITY: CRITICAL
@@ -278,7 +278,7 @@ DONE WHEN: `npx tsc --noEmit` from frontend/ passes with no errors referencing a
 ---
 
 ```
-ID: A-O3
+ID: A-O3 [X]
 OWNER: OMAR
 PHASE: A
 PRIORITY: CRITICAL
@@ -328,7 +328,7 @@ DONE WHEN: `import { useSceneStore } from "@/lib/scene-store"` resolves with no 
 ---
 
 ```
-ID: A-O4
+ID: A-O4 [X]
 OWNER: OMAR
 PHASE: A
 PRIORITY: CRITICAL
@@ -604,7 +604,7 @@ DONE WHEN: After a mensa query, `useSceneStore.getState().toolHistory` in DevToo
 ---
 
 ```
-ID: C1
+ID: C1 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -658,7 +658,7 @@ DONE WHEN: Rotating lime box visible at 60fps in browser at localhost:3000 with 
 ---
 
 ```
-ID: C2
+ID: C2 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -687,7 +687,7 @@ DONE WHEN: Scene renders with visible shadows — lime-tinted top light, dark am
 ---
 
 ```
-ID: C3
+ID: C3 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -713,7 +713,7 @@ DONE WHEN: THI building cluster visible in scene with correct proportions and em
 ---
 
 ```
-ID: C4
+ID: C4 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -739,7 +739,7 @@ DONE WHEN: Dark ground plane and faint lime grid visible below the building, no 
 ---
 
 ```
-ID: C5
+ID: C5 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -771,7 +771,7 @@ DONE WHEN: All 6 cards visible at correct positions floating around the building
 ---
 
 ```
-ID: C6
+ID: C6 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -810,7 +810,7 @@ DONE WHEN: Scene auto-rotates when idle, rotation stops when user drags, resumes
 ---
 
 ```
-ID: C7
+ID: C7 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: CRITICAL
@@ -849,7 +849,7 @@ DONE WHEN: Running `useSceneStore.getState().setActiveCard("mensa")` in browser 
 ---
 
 ```
-ID: C8
+ID: C8 [X]
 OWNER: OMAR
 PHASE: C
 PRIORITY: BONUS
@@ -885,7 +885,7 @@ DONE WHEN: Browser DevTools Stats overlay shows 60fps during all particle animat
 ---
 
 ```
-ID: D1
+ID: D1 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
@@ -928,7 +928,7 @@ DONE WHEN: Layout renders at 1280×800 viewport with no scrollbars, no content o
 ---
 
 ```
-ID: D2
+ID: D2 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
@@ -959,7 +959,7 @@ DONE WHEN: Header renders at top of page with correct fonts, pill colours, and t
 ---
 
 ```
-ID: D3
+ID: D3 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
@@ -998,7 +998,7 @@ DONE WHEN: User types a message, presses Enter, response streams into the chat p
 ---
 
 ```
-ID: D4
+ID: D4 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
@@ -1035,7 +1035,7 @@ DONE WHEN: Sending a mensa query shows a ToolCallCard with running dot, then suc
 ---
 
 ```
-ID: D5
+ID: D5 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
@@ -1137,7 +1137,7 @@ DONE WHEN: After sending "Was gibt es in der Mensa?", `useSceneStore.getState().
 ---
 
 ```
-ID: D6
+ID: D6 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: BONUS
@@ -1167,7 +1167,7 @@ DONE WHEN: After any tool call, a new pill appears in the activity feed with sli
 ---
 
 ```
-ID: D7
+ID: D7 [X]
 OWNER: OMAR
 PHASE: D
 PRIORITY: CRITICAL
