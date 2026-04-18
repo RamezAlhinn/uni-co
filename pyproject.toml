@@ -3,7 +3,7 @@ name = "uni-co"
 version = "0.1.0"
 description = "Uni-Co: autonomous AI agent for THI Ingolstadt students (TUM.ai Makeathon 2026)"
 readme = "THI_CoPilot_Feasibility_Report.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "Proprietary" }
 authors = [{ name = "Uni-Co Team (THI Ingolstadt)" }]
 
@@ -52,7 +52,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["agent*", "browser*"]
+include = ["agent*"]
 exclude = [".venv*", "tests*", "__pycache__*"]
 
 [tool.ruff]

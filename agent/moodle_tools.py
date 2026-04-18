@@ -22,7 +22,7 @@ from typing import Any
 
 from langchain_core.tools import tool
 
-from browser import (
+from agent.browser import (
     moodle_get_course_content,
     moodle_get_courses,
     moodle_get_upcoming_deadlines,

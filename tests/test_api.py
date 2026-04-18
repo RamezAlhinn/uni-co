@@ -566,7 +566,7 @@ async def test_playwright_chromium():
 #     (WS token) is blocked by THI's SSO-only policy.
 # =========================================================================
 async def test_moodle_playwright_sso():
-    from browser import moodle_get_courses
+    from agent.browser import moodle_get_courses
 
     username = os.environ["THI_USERNAME"].lower().replace("@thi.de", "").strip()
     password = os.environ.get("MOODLE_PASSWORD") or os.environ["THI_PASSWORD"]

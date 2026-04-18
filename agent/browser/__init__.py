@@ -23,12 +23,12 @@ __all__ = [
 ]
 
 _LAZY_EXPORTS = {
-    "MoodleScrapeError": ("browser.exceptions", "MoodleScrapeError"),
-    "SSOLoginError": ("browser.exceptions", "SSOLoginError"),
-    "moodle_get_course_content": ("browser.moodle_browser", "moodle_get_course_content"),
-    "moodle_get_courses": ("browser.moodle_browser", "moodle_get_courses"),
-    "moodle_get_upcoming_deadlines": ("browser.moodle_browser", "moodle_get_upcoming_deadlines"),
-    "thi_sso_login": ("browser.sso_login", "thi_sso_login"),
+    "MoodleScrapeError": ("agent.browser.exceptions", "MoodleScrapeError"),
+    "SSOLoginError": ("agent.browser.exceptions", "SSOLoginError"),
+    "moodle_get_course_content": ("agent.browser.moodle_browser", "moodle_get_course_content"),
+    "moodle_get_courses": ("agent.browser.moodle_browser", "moodle_get_courses"),
+    "moodle_get_upcoming_deadlines": ("agent.browser.moodle_browser", "moodle_get_upcoming_deadlines"),
+    "thi_sso_login": ("agent.browser.sso_login", "thi_sso_login"),
 }
 
 
@@ -40,7 +40,7 @@ def __getattr__(name: str) -> Any:
         value = getattr(module, attr)
         globals()[name] = value
         return value
-    raise AttributeError(f"module 'browser' has no attribute {name!r}")
+    raise AttributeError(f"module 'agent.browser' has no attribute {name!r}")
 
 
 def __dir__() -> list[str]:
