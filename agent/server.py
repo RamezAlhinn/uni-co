@@ -18,7 +18,10 @@ Run locally:
 from __future__ import annotations
 
 import json
+import os
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 from fastapi import FastAPI
@@ -34,7 +37,13 @@ app = FastAPI(title="Uni-Co", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Phase 0 — tightened per-env in Phase 5.
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "https://*.vercel.app",
+        "https://*.amazonaws.com",
+    ],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -139,8 +148,24 @@ async def _stream_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok", "phase": "2"}
+def health() -> dict[str, Any]:
+    """Return a detailed health / readiness snapshot for the agent backend."""
+    from .config import get_settings  # noqa: PLC0415
+    from .tools import DEFAULT_TOOLS  # noqa: PLC0415
+
+    moodle_cache = Path.home() / ".uni-co" / "moodle_state.json"
+    settings = get_settings()
+    return {
+        "status": "ok",
+        "version": "2.0.0",
+        "agents": ["neuland", "moodle", "notes", "web"],
+        "tools_count": len(DEFAULT_TOOLS),
+        "bedrock_configured": settings.bedrock_ready,
+        "moodle_session_cached": moodle_cache.is_file(),
+        "logseq_configured": bool(os.environ.get("LOGSEQ_GRAPH_PATH", "").strip()),
+        "demo_mode": os.environ.get("DEMO_MODE", "").lower() == "true",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 @app.get("/reset")
