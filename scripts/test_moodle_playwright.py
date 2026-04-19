@@ -19,21 +19,23 @@ async def main():
     password = os.getenv("THI_PASSWORD")
     
     if not username or not password:
-        print("❌ Missing THI_USERNAME or THI_PASSWORD in .env")
+        print("[ERROR] Missing THI_USERNAME or THI_PASSWORD in .env")
         return
-    
-    print(f"Testing Moodle with username: {username}")
-    print("=" * 50)
-    
+
     try:
         courses = await moodle_get_courses(username, password, headless=False)
-        print(f"\n✅ SUCCESS! Found {len(courses)} courses:")
-        for c in courses[:10]:
-            print(f"   • {c['name']}")
-        if len(courses) > 10:
-            print(f"   ... and {len(courses) - 10} more")
+        if not courses:
+            print("[INFO] No courses found for this user.")
+            return
+        print("\nMoodle Overview:")
+        print("------------------------------")
+        print(f"Enrolled Courses ({len(courses)}):")
+        for c in courses:
+            print(f" • {c['name']}")
+        print("------------------------------")
+        print("[SUCCESS] Moodle SSO login and course scrape completed.")
     except Exception as e:
-        print(f"\n❌ FAILED: {type(e).__name__}: {e}")
+        print(f"[FAIL] {type(e).__name__}: {e}")
         import traceback
         traceback.print_exc()
 
