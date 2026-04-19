@@ -179,6 +179,88 @@ def reset() -> dict[str, str]:
     return {"status": "reset", "message": "Agent memory cleared"}
 
 
+@app.get("/notes")
+async def list_notes() -> dict[str, Any]:
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path or not Path(graph_path).exists():
+        return {"notes": [], "configured": False}
+
+    files = sorted(
+        Path(graph_path).rglob("*.md"),
+        key=lambda f: f.stat().st_mtime,
+        reverse=True,
+    )
+
+    notes: list[dict[str, Any]] = []
+    for f in files[:50]:
+        content = f.read_text(encoding="utf-8", errors="replace")
+        notes.append(
+            {
+                "title": f.stem,
+                "preview": content[:200],
+                "modified": f.stat().st_mtime,
+                "path": str(f),
+            }
+        )
+    return {"notes": notes, "configured": True}
+
+
+@app.get("/notes/{title}")
+async def get_note(title: str) -> dict[str, Any]:
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path:
+        return {"error": "Not configured"}
+
+    matches = list(Path(graph_path).rglob(f"{title}.md"))
+    if not matches:
+        return {"error": f"Note '{title}' not found"}
+
+    content = matches[0].read_text(encoding="utf-8", errors="replace")
+    return {"title": title, "content": content}
+
+
+@app.post("/notes")
+async def save_note(body: dict[str, Any]) -> dict[str, str]:
+    title = str(body.get("title", "")).strip()
+    content = str(body.get("content", ""))
+    append = bool(body.get("append", False))
+
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path or not Path(graph_path).exists():
+        return {"error": "LOGSEQ_GRAPH_PATH not configured"}
+
+    safe_title = "".join(c for c in title if c.isalnum() or c in " -_").strip()
+    if not safe_title:
+        return {"error": "Invalid title"}
+
+    note_path = Path(graph_path) / f"{safe_title}.md"
+
+    if append and note_path.exists():
+        existing = note_path.read_text(encoding="utf-8")
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M")
+        note_path.write_text(existing + f"\n\n## Added {ts}\n\n{content}", encoding="utf-8")
+    else:
+        ts = datetime.now().strftime("%Y-%m-%d")
+        full = f"---\ntitle: {safe_title}\ndate: {ts}\n---\n\n{content}"
+        note_path.write_text(full, encoding="utf-8")
+
+    return {"status": "saved", "title": safe_title}
+
+
+@app.delete("/notes/{title}")
+async def delete_note(title: str) -> dict[str, str]:
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path:
+        return {"error": "Not configured"}
+
+    matches = list(Path(graph_path).rglob(f"{title}.md"))
+    if not matches:
+        return {"error": "Not found"}
+
+    matches[0].unlink()
+    return {"status": "deleted", "title": title}
+
+
 @app.post("/chat")
 async def chat(req: ChatRequest) -> StreamingResponse:
     """Stream agent events as SSE.

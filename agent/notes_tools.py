@@ -18,6 +18,7 @@ Tools:
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -219,6 +220,61 @@ def get_tagged_notes(tag: str) -> list[dict[str, Any]]:
     return results
 
 
+@tool
+async def create_note(title: str, content: str) -> str:
+    """Create a new note in the Logseq graph.
+
+    Args:
+        title: Filename stem without ``.md`` extension.
+        content: Markdown content for the note body.
+    """
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path or not Path(graph_path).exists():
+        return "Notes not configured. Set LOGSEQ_GRAPH_PATH in .env"
+
+    # Sanitize title to avoid path traversal and invalid filename characters.
+    safe_title = "".join(c for c in title if c.isalnum() or c in " -_").strip()
+    if not safe_title:
+        return "Invalid note title."
+
+    note_path = Path(graph_path) / f"{safe_title}.md"
+
+    if note_path.exists():
+        return f"Note '{safe_title}' already exists. Use append_to_note to add content."
+
+    timestamp = datetime.now().strftime("%Y-%m-%d")
+    full_content = f"---\ntitle: {safe_title}\ndate: {timestamp}\n---\n\n{content}"
+
+    note_path.write_text(full_content, encoding="utf-8")
+    return f"✓ Note '{safe_title}' created at {note_path}"
+
+
+@tool
+async def append_to_note(title: str, content: str) -> str:
+    """Append content to an existing Logseq note.
+
+    Creates the note if it does not yet exist.
+    """
+    graph_path = os.environ.get("LOGSEQ_GRAPH_PATH", "")
+    if not graph_path or not Path(graph_path).exists():
+        return "Notes not configured. Set LOGSEQ_GRAPH_PATH in .env"
+
+    safe_title = "".join(c for c in title if c.isalnum() or c in " -_").strip()
+    if not safe_title:
+        return "Invalid note title."
+    note_path = Path(graph_path) / f"{safe_title}.md"
+
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    append_block = f"\n\n## Added {timestamp}\n\n{content}"
+
+    if note_path.exists():
+        existing = note_path.read_text(encoding="utf-8")
+        note_path.write_text(existing + append_block, encoding="utf-8")
+        return f"✓ Appended to '{safe_title}'"
+
+    return await create_note.ainvoke({"title": title, "content": content})
+
+
 # ---------------------------------------------------------------------------
 # Export
 # ---------------------------------------------------------------------------
@@ -229,4 +285,6 @@ NOTES_TOOLS = [
     get_todos,
     get_recent_notes,
     get_tagged_notes,
+    create_note,
+    append_to_note,
 ]
