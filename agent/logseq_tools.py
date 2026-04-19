@@ -19,7 +19,10 @@ import os
 import datetime
 from pathlib import Path
 
-LOGSEQ_PATH = os.getenv("LOGSEQ_PATH", "/Users/User/Library/Mobile Documents/iCloud~com~logseq~logseq/Documents")
+
+# Support both LOGSEQ_PATH and LOGSEQ_GRAPH_PATH for compatibility
+_logseq_env = os.getenv("LOGSEQ_PATH") or os.getenv("LOGSEQ_GRAPH_PATH")
+LOGSEQ_PATH = _logseq_env or "/Users/User/Library/Mobile Documents/iCloud~com~logseq~logseq/Documents"
 JOURNALS_PATH = os.path.join(LOGSEQ_PATH, "journals")
 PAGES_PATH = os.path.join(LOGSEQ_PATH, "pages")
 
