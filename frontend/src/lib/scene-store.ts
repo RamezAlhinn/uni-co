@@ -11,12 +11,18 @@ type SceneStore = {
   activeCard: SceneCard | null
   registeredCard: SceneCard | null
   isThinking: boolean
+  notesOpen: boolean
+  notesNotification: boolean
   lastToolTime: Record<string, Date>
   toolHistory: ToolHistoryEntry[]
   interruptPayload: Record<string, unknown> | null
   setActiveCard: (card: SceneCard | null) => void
   setRegisteredCard: (card: SceneCard | null) => void
   setThinking: (v: boolean) => void
+  toggleNotes: () => void
+  openNotes: () => void
+  closeNotes: () => void
+  setNotesNotification: (v: boolean) => void
   setLastToolTime: (tool: string, t: Date) => void
   addToolHistory: (entry: ToolHistoryEntry) => void
   setInterrupt: (payload: Record<string, unknown>) => void
@@ -27,12 +33,22 @@ export const useSceneStore = create<SceneStore>((set) => ({
   activeCard: null,
   registeredCard: null,
   isThinking: false,
+  notesOpen: false,
+  notesNotification: false,
   lastToolTime: {},
   toolHistory: [],
   interruptPayload: null,
   setActiveCard: (card) => set({ activeCard: card }),
   setRegisteredCard: (card) => set({ registeredCard: card }),
   setThinking: (v) => set({ isThinking: v }),
+  toggleNotes: () =>
+    set((s) => ({
+      notesOpen: !s.notesOpen,
+      notesNotification: !s.notesOpen ? false : s.notesNotification,
+    })),
+  openNotes: () => set({ notesOpen: true, notesNotification: false }),
+  closeNotes: () => set({ notesOpen: false }),
+  setNotesNotification: (v) => set({ notesNotification: v }),
   setLastToolTime: (tool, t) =>
     set((s) => ({ lastToolTime: { ...s.lastToolTime, [tool]: t } })),
   addToolHistory: (entry) =>

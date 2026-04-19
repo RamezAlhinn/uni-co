@@ -9,7 +9,7 @@ import ToolCallCard from "@/components/tool-call-card"
 const OBSERVED_TOOLS: ToolName[] = [
   "get_mensa_menu", "get_university_sports", "register_for_sports",
   "get_moodle_courses", "get_moodle_upcoming_deadlines", "get_moodle_course_content",
-  "search_notes", "read_note", "get_todos", "get_recent_notes",
+  "search_notes", "read_note", "create_note", "append_to_note", "get_todos", "get_recent_notes",
   "get_tagged_notes", "get_server_time",
 ]
 
@@ -17,6 +17,8 @@ const OBSERVED_TOOLS: ToolName[] = [
 function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }) {
   const setActiveCard = useSceneStore((s) => s.setActiveCard)
   const setThinking = useSceneStore((s) => s.setThinking)
+  const notesOpen = useSceneStore((s) => s.notesOpen)
+  const setNotesNotification = useSceneStore((s) => s.setNotesNotification)
   const setLastToolTime = useSceneStore((s) => s.setLastToolTime)
   const addToolHistory = useSceneStore((s) => s.addToolHistory)
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -35,6 +37,9 @@ function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }
       const card = TOOL_TO_CARD[toolName] ?? null
       setThinking(true)
       if (card) setActiveCard(card)
+      if (card === "notes" && !notesOpen) {
+        setNotesNotification(true)
+      }
       setLastToolTime(toolName, new Date())
       return undefined
     },
@@ -60,6 +65,9 @@ function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }
           output: result,
         })
         setThinking(false)
+        if (toolName === "create_note" || toolName === "append_to_note") {
+          window.dispatchEvent(new Event("notes:refresh"))
+        }
         if (resetTimerRef.current) clearTimeout(resetTimerRef.current)
         resetTimerRef.current = setTimeout(() => setActiveCard(null), 2000)
       }

@@ -49,6 +49,7 @@ type AgentMessage = {
 export default function ChatPanel() {
   const { agent } = useAgent()
   const isThinking = useSceneStore((s) => s.isThinking)
+  const openNotes = useSceneStore((s) => s.openNotes)
   const [input, setInput] = useState("")
   const [focused, setFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -204,6 +205,9 @@ export default function ChatPanel() {
             const isUser = msg.role === "user"
             const content = typeof msg.content === "string" ? msg.content : ""
             const timestamp = timestampsRef.current.get(msg.id) ?? ""
+            const showOpenNotes =
+              !isUser &&
+              (content.includes("Note created") || content.includes("Appended to"))
 
             return (
               <div
@@ -233,6 +237,26 @@ export default function ChatPanel() {
                 >
                   {content}
                 </div>
+                {showOpenNotes && (
+                  <motion.button
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    onClick={openNotes}
+                    style={{
+                      marginTop: 6,
+                      border: "1px solid rgba(139,92,246,0.55)",
+                      background: "rgba(139,92,246,0.16)",
+                      borderRadius: 999,
+                      color: "#C4B5FD",
+                      fontFamily: "JetBrains Mono, monospace",
+                      fontSize: 11,
+                      padding: "4px 10px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Open Notes -&gt;
+                  </motion.button>
+                )}
                 {timestamp && (
                   <span
                     style={{

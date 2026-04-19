@@ -24,6 +24,9 @@ function useCurrentTime() {
 
 export default function Header() {
   const isThinking = useSceneStore((s) => s.isThinking)
+  const notesOpen = useSceneStore((s) => s.notesOpen)
+  const notesNotification = useSceneStore((s) => s.notesNotification)
+  const toggleNotes = useSceneStore((s) => s.toggleNotes)
   const lastToolTime = useSceneStore((s) => s.lastToolTime)
   const logseqEnabled = process.env.NEXT_PUBLIC_LOGSEQ_ENABLED === "true"
   const currentTime = useCurrentTime()
@@ -182,7 +185,7 @@ export default function Header() {
                   transition: "box-shadow 0.3s",
                 }}
               >
-                {"text" in pill ? `${pill.label} â€” ${pill.text}` : `â— ${pill.label}`}
+                {"text" in pill ? `${pill.label} - ${pill.text}` : `* ${pill.label}`}
               </span>
               {/* Tooltip */}
               {hoveredPill === pill.label && (
@@ -222,9 +225,43 @@ export default function Header() {
               padding: "2px 8px",
             }}
           >
-            â— Logseq
+            * Logseq
           </span>
         )}
+
+        <button
+          onClick={toggleNotes}
+          title="Notes (Logseq)"
+          style={{
+            width: 32,
+            height: 32,
+            border: "1px solid rgba(139,92,246,0.4)",
+            borderRadius: 8,
+            background: notesOpen ? "rgba(139,92,246,0.15)" : "transparent",
+            color: "#C4B5FD",
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            position: "relative",
+            marginLeft: 4,
+          }}
+        >
+          <span style={{ fontSize: 14, lineHeight: 1 }}>🧠</span>
+          {notesNotification && !notesOpen && (
+            <span
+              style={{
+                position: "absolute",
+                right: 5,
+                top: 5,
+                width: 7,
+                height: 7,
+                borderRadius: "50%",
+                background: "#8B5CF6",
+                boxShadow: "0 0 8px rgba(139,92,246,0.9)",
+              }}
+            />
+          )}
+        </button>
 
         {/* Live clock */}
         {currentTime && (

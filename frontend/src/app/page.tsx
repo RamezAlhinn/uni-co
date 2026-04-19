@@ -11,6 +11,7 @@ import { useSceneStore } from "@/lib/scene-store"
 const CampusScene = dynamic(() => import("@/components/campus-scene"), { ssr: false })
 const ChatPanel = dynamic(() => import("@/components/chat-panel"), { ssr: false })
 const RegistrationModal = dynamic(() => import("@/components/registration-modal"), { ssr: false })
+const NotesPanel = dynamic(() => import("@/components/notes-panel"), { ssr: false })
 
 const DEMO_SHORTCUTS: Record<string, string> = {
   "1": "Was gibt es heute in der Mensa?",
@@ -57,6 +58,7 @@ export default function Page() {
   return (
     <>
       <RegistrationModal />
+      <NotesPanel />
       <KeyboardShortcuts />
       <div
         style={{
