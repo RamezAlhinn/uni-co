@@ -3,6 +3,7 @@
 import { useAgent } from "@copilotkit/react-core/v2"
 import { motion, AnimatePresence } from "framer-motion"
 import { useRef, useState, useEffect, useCallback } from "react"
+import ReactMarkdown from "react-markdown"
 import ToolBridge from "@/hooks/use-tool-bridge"
 import { useSceneStore } from "@/lib/scene-store"
 
@@ -46,6 +47,10 @@ type AgentMessage = {
   toolCalls?: unknown[]
 }
 
+type RenderedMessage = AgentMessage & {
+  textContent: string
+}
+
 export default function ChatPanel() {
   const { agent } = useAgent()
   const isThinking = useSceneStore((s) => s.isThinking)
@@ -57,36 +62,103 @@ export default function ChatPanel() {
   const timestampsRef = useRef<Map<string, string>>(new Map())
 
   const agentMessages = (agent?.messages ?? []) as AgentMessage[]
+  const extractTextContent = (content: AgentMessage["content"]): string => {
+    if (typeof content === "string") return content
+    if (!Array.isArray(content)) return ""
+
+    return content
+      .map((part) => {
+        if (typeof part === "string") return part
+        if (!part || typeof part !== "object") return ""
+
+        const textValue = (part as { text?: unknown }).text
+        if (typeof textValue === "string") return textValue
+
+        const contentValue = (part as { content?: unknown }).content
+        if (typeof contentValue === "string") return contentValue
+
+        return ""
+      })
+      .filter(Boolean)
+      .join("\n")
+      .trim()
+  }
+
+  const sanitizeAssistantContent = (content: string): string => {
+    const stripped = content
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => {
+        if (!line) return false
+        if (/^\[[a-z_]+_?agent\]\s+handling:/i.test(line)) return false
+        if (/^transferring back to supervisor\.?$/i.test(line)) return false
+        if (/^routing to (the )?supervisor\.?$/i.test(line)) return false
+        if (/^handing off to (the )?supervisor\.?$/i.test(line)) return false
+        return true
+      })
+
+    return stripped.join("\n").trim()
+  }
+
   const isThinkingText = (content: string) => {
     const normalized = content.trim()
+    const lowered = normalized.toLowerCase()
+    const isSupervisorTransfer = lowered.startsWith("transferring back to supervisor")
+    const isAgentHandlingLine = /^\[[a-z_]+_?agent\]\s+handling:/i.test(normalized)
     return (
       normalized.startsWith("I need to") ||
       normalized.startsWith("Let me") ||
       normalized.startsWith("I'll") ||
       normalized.startsWith("I will") ||
-      normalized.length < 20
+      isSupervisorTransfer ||
+      isAgentHandlingLine ||
+      lowered === "reply" ||
+      lowered === "response" ||
+      lowered === "final answer"
     )
   }
 
-  const renderedMessages = agentMessages.filter((m) => {
-    if (m.role === "user") return true
-    if (m.role === "assistant" && typeof m.content === "string" && m.content.trim()) {
-      return !isThinkingText(m.content)
+  const renderedMessages: RenderedMessage[] = agentMessages
+    .map((m) => ({
+      ...m,
+      textContent:
+        m.role === "assistant"
+          ? sanitizeAssistantContent(extractTextContent(m.content))
+          : extractTextContent(m.content),
+    }))
+    .filter((m) => {
+      if (m.role === "user") return true
+      if (m.role === "assistant" && m.textContent) {
+        return !isThinkingText(m.textContent)
+      }
+      return false
+    })
+
+  const dedupedMessages = renderedMessages.reduce<RenderedMessage[]>((acc, current) => {
+    const previous = acc[acc.length - 1]
+    if (
+      previous &&
+      previous.role === "assistant" &&
+      current.role === "assistant" &&
+      previous.textContent.trim() === current.textContent.trim()
+    ) {
+      return acc
     }
-    return false
-  })
+    acc.push(current)
+    return acc
+  }, [])
 
   const isLoading = agent?.isRunning ?? false
 
   useEffect(() => {
-    renderedMessages.forEach((m) => {
+    dedupedMessages.forEach((m) => {
       if (!timestampsRef.current.has(m.id)) {
         const now = new Date()
         timestampsRef.current.set(m.id, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
       }
     })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [renderedMessages])
+  }, [dedupedMessages])
 
   useEffect(() => {
     const onDemoQuery = (evt: Event) => {
@@ -131,7 +203,7 @@ export default function ChatPanel() {
     ta.style.height = `${ta.scrollHeight}px`
   }
 
-  const showEmpty = renderedMessages.length === 0
+  const showEmpty = dedupedMessages.length === 0
   const hasInput = input.trim().length > 0
   const isDisabled = !hasInput || isLoading
 
@@ -226,9 +298,9 @@ export default function ChatPanel() {
             </div>
           </div>
         ) : (
-          renderedMessages.map((msg) => {
+          dedupedMessages.map((msg) => {
             const isUser = msg.role === "user"
-            const content = typeof msg.content === "string" ? msg.content : ""
+            const content = msg.textContent
             const timestamp = timestampsRef.current.get(msg.id) ?? ""
             const showOpenNotes =
               !isUser &&
@@ -260,7 +332,49 @@ export default function ChatPanel() {
                     wordBreak: "break-word",
                   }}
                 >
-                  {content}
+                  {isUser ? (
+                    content
+                  ) : (
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => (
+                          <p
+                            style={{
+                              margin: "4px 0",
+                              color: "#DDDDDD",
+                              fontFamily: "JetBrains Mono, monospace",
+                              fontSize: 13,
+                              lineHeight: 1.6,
+                            }}
+                          >
+                            {children}
+                          </p>
+                        ),
+                        strong: ({ children }) => (
+                          <strong style={{ color: "#AAFF00", fontWeight: 700 }}>
+                            {children}
+                          </strong>
+                        ),
+                        li: ({ children }) => (
+                          <li
+                            style={{
+                              color: "#DDDDDD",
+                              margin: "2px 0",
+                              fontSize: 13,
+                              fontFamily: "JetBrains Mono, monospace",
+                            }}
+                          >
+                            {children}
+                          </li>
+                        ),
+                        ul: ({ children }) => (
+                          <ul style={{ paddingLeft: 16, margin: "4px 0" }}>{children}</ul>
+                        ),
+                      }}
+                    >
+                      {content}
+                    </ReactMarkdown>
+                  )}
                 </div>
                 {showOpenNotes && (
                   <motion.button
