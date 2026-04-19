@@ -199,7 +199,7 @@ export default function NotesPanel() {
             position: "fixed",
             right: 0,
             top: 48,
-            bottom: 52,
+            height: "calc(100vh - 48px - 52px)",
             width: 380,
             zIndex: 40,
             background: "rgba(7, 5, 15, 0.97)",
