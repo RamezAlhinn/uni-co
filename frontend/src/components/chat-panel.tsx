@@ -57,9 +57,22 @@ export default function ChatPanel() {
   const timestampsRef = useRef<Map<string, string>>(new Map())
 
   const agentMessages = (agent?.messages ?? []) as AgentMessage[]
+  const isThinkingText = (content: string) => {
+    const normalized = content.trim()
+    return (
+      normalized.startsWith("I need to") ||
+      normalized.startsWith("Let me") ||
+      normalized.startsWith("I'll") ||
+      normalized.startsWith("I will") ||
+      normalized.length < 20
+    )
+  }
+
   const renderedMessages = agentMessages.filter((m) => {
     if (m.role === "user") return true
-    if (m.role === "assistant" && typeof m.content === "string" && m.content.trim()) return true
+    if (m.role === "assistant" && typeof m.content === "string" && m.content.trim()) {
+      return !isThinkingText(m.content)
+    }
     return false
   })
 
