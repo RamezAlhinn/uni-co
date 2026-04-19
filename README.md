@@ -47,6 +47,131 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Quick Start (Windows, full functionality)
+
+Run the two services in separate terminals.
+
+1. Terminal A (repo root):
+
+```powershell
+Set-Location C:\_git\uni-co
+uv run uvicorn agent.server:app --host 127.0.0.1 --port 8000 --reload
+```
+
+2. Terminal B (frontend only):
+
+```powershell
+Set-Location C:\_git\uni-co\frontend
+npm run dev
+```
+
+3. Open:
+
+- UI: <http://localhost:3000>
+- Notes endpoint: <http://127.0.0.1:8000/notes>
+
+#### Important
+
+- Do **not** run `npm run dev` from `C:\_git\uni-co` (no root `package.json`).
+- If startup fails with port conflicts:
+
+```powershell
+Get-NetTCPConnection -LocalPort 3000,8000,8123 -State Listen |
+  Select-Object LocalPort,OwningProcess
+```
+
+Then stop the conflicting PID(s):
+
+```powershell
+Stop-Process -Id <PID> -Force
+```
+
+### Notes panel setup
+
+To enable real notes in the frontend Notes panel, set in `.env`:
+
+```env
+LOGSEQ_GRAPH_PATH=C:\Users\<you>\Documents\Logseq\pages
+```
+
+Then restart the backend (`uvicorn`) and verify:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/notes |
+  Select-Object -ExpandProperty Content
+```
+
+Expected when configured correctly: `"configured":true`.
+
+### Release-readiness checklist (operator runbook)
+
+Use this before a demo/release handoff.
+
+1. Environment
+
+- `.env` exists at repo root and required keys are filled:
+  - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`
+  - `THI_USERNAME`, `THI_PASSWORD`
+  - `LOGSEQ_GRAPH_PATH` (optional, required for real notes)
+
+2. Start services in two terminals
+
+- Terminal A: `uv run uvicorn agent.server:app --host 127.0.0.1 --port 8000 --reload`
+- Terminal B: `cd frontend && npm run dev`
+
+3. Health checks
+
+- `GET http://127.0.0.1:8000/health` returns `status: ok`
+- `GET http://127.0.0.1:8000/notes` returns:
+  - `configured:true` for live Logseq notes
+  - `configured:false` when notes are intentionally disabled
+- `http://localhost:3000` opens Mission Control UI
+
+4. Build checks
+
+- Backend smoke query:
+
+```powershell
+c:/_git/uni-co/.venv/Scripts/python.exe -m agent "Was gibt es heute in der Mensa?"
+```
+
+- Frontend build:
+
+```powershell
+Set-Location C:\_git\uni-co\frontend
+npx tsc --noEmit
+npm run build
+```
+
+5. Demo-critical UX checks
+
+- Header notes toggle (`🧠`) opens/closes notes panel
+- Help overlay opens with `?` and closes with `Esc`
+- Registration flow shows modal for `confirm_email` courses
+- 3D scene cards pulse on tool usage
+
+---
+
+### Why did an email popup/modal appear during testing?
+
+That is expected behavior from the sports registration flow (`register_for_sports`).
+
+- If a course exposes `invitationLink`, Uni-Co triggers an interrupt with `action: "open_url"`.
+  The frontend handles this by opening a browser window/tab via `window.open(...)`.
+- If a course exposes `eMail`, Uni-Co triggers `action: "confirm_email"`.
+  The frontend shows the registration modal with an editable email draft and a `Senden` button.
+- In `DEMO_MODE=true`, clicking send simulates delivery (no real SMTP send).
+- In `DEMO_MODE=false`, SMTP is used with `THI_USERNAME`/`THI_PASSWORD`.
+
+So the popup is not random; it is the human-in-the-loop approval step by design.
+
+### Known Windows gotchas
+
+- Running `npm run dev` from `C:\_git\uni-co` fails by design (no root `package.json`).
+- If `npm run dev` exits due to stale locks/ports:
+  - free `3000` (UI), `8123` (LangGraph), `8000` (backend)
+  - retry from `C:\_git\uni-co\frontend`
+
 ### CLI smoke tests
 
 ```bash

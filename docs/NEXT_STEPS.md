@@ -13,6 +13,34 @@ is post-deadline hardening.
 
 ## Now — unblock the current build
 
+### N0. Release readiness (current)
+
+Before demo/release, run this quick checklist:
+
+1. Backend up on `127.0.0.1:8000`
+2. Frontend up on `localhost:3000` via `frontend/npm run dev`
+3. LangGraph dev server up on `localhost:8123`
+4. Notes endpoint returns expected state (`configured:true` or `configured:false`)
+5. Frontend checks pass:
+   - `npx tsc --noEmit`
+   - `npm run build`
+6. Demo UX checks:
+   - help overlay (`?`) works
+   - notes panel opens/closes via header `🧠`
+   - sports registration interrupt modal appears for `confirm_email`
+
+Current recurrent blockers on Windows:
+
+- wrong working directory (`npm run dev` from repo root)
+- stale process locks on ports `3000`, `8000`, `8123`
+
+Recommended quick command:
+
+```powershell
+Get-NetTCPConnection -LocalPort 3000,8000,8123 -State Listen |
+  Select-Object LocalPort,OwningProcess
+```
+
 ### N1. Re-sync the local venv (blocks CLI)
 
 The last terminal run showed `ModuleNotFoundError: No module named

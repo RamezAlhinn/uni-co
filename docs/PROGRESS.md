@@ -100,6 +100,30 @@ get_moodle_course_content(course_url)
 
 ---
 
+## 2026-04-19 — Mission Control UX updates shipped
+
+These are implemented in the current branch and available in the frontend:
+
+- 3D campus-scene visual redesign (building contrast, lighting, card spacing)
+- Notes panel with backend integration (`GET/POST/DELETE /notes`)
+  - search, open, create, append, delete
+  - configured-state message when `LOGSEQ_GRAPH_PATH` is missing
+- Notes tool bridge integration
+  - notes card pulse on tool events
+  - header notification dot when notes panel is closed
+- Interactive help overlay
+  - keyboard toggle `?`, close with `Esc`/outside click
+  - demo query pills that inject prompts into chat
+  - first-visit hint: "Press ? to see what I can do"
+
+Validation performed:
+
+- `frontend`: `npx tsc --noEmit` passes
+- `frontend`: `npm run build` passes
+- backend notes endpoint responds at `GET /notes`
+
+---
+
 ## Phase 2 — Makeathon MVP — **NOT STARTED**
 
 Planned per report §6 Phase 2: flip `agent/graph.py` to a
