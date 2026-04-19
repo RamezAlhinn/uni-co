@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import os
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, AsyncGenerator
@@ -76,7 +75,7 @@ def _sse(event: str, data: Any) -> str:
 async def _stream_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
     """Stream agent events as Server-Sent Events."""
     agent = _get_agent()
-    thread_id = req.thread_id or str(uuid.uuid4())
+    thread_id = req.thread_id or "demo-session-1"
     config = {"configurable": {"thread_id": thread_id}}
     messages = [HumanMessage(content=req.message)]
 
@@ -142,6 +141,7 @@ async def _stream_chat(req: ChatRequest) -> AsyncGenerator[str, None]:
                     if reply and reply != "(no assistant reply)":
                         reply_sent = True
                         yield _sse("message", {"reply": reply})
+
 
     # Sentinel to signal stream completion
     yield _sse("done", {"status": "complete"})

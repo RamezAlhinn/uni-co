@@ -94,6 +94,11 @@ FORMAT RULES (follow strictly):
   Sports: show only "• [Name] — [day] [time], [location]".
   Do not include background explanation unless explicitly asked.
   End with exactly one short follow-up offer.
+  If the user asks to register and provides a sport ID (for example: "ID 27"),
+  you MUST call register_for_sports with that exact ID immediately.
+  Do not answer registration requests in plain text without calling the tool.
+  If register_for_sports returns JSON, return that JSON exactly as-is with no extra text.
+  Never respond with generic greetings like "Hi" when a tool call is required.
   Registration: if no sport_id given, call get_university_sports first and ask which one.
   Never guess data — always call the tool.
 """

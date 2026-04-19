@@ -17,6 +17,7 @@ const OBSERVED_TOOLS: ToolName[] = [
 function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }) {
   const setActiveCard = useSceneStore((s) => s.setActiveCard)
   const setThinking = useSceneStore((s) => s.setThinking)
+  const setInterrupt = useSceneStore((s) => s.setInterrupt)
   const notesOpen = useSceneStore((s) => s.notesOpen)
   const setNotesNotification = useSceneStore((s) => s.setNotesNotification)
   const setLastToolTime = useSceneStore((s) => s.setLastToolTime)
@@ -55,6 +56,31 @@ function ToolObserver({ toolName, index }: { toolName: ToolName; index: number }
 
       if (isTerminal && !recordedTerminalRef.current) {
         recordedTerminalRef.current = true
+
+        // Registration fallback: open modal directly from tool result payload.
+        if (toolName === "register_for_sports") {
+          let payload: Record<string, unknown> | null = null
+          if (result && typeof result === "object") {
+            const action = (result as { action?: unknown }).action
+            if (action === "confirm_email" || action === "open_url") {
+              payload = result as Record<string, unknown>
+            }
+          } else if (typeof result === "string") {
+            try {
+              const parsed = JSON.parse(result)
+              const action = (parsed as { action?: unknown }).action
+              if (action === "confirm_email" || action === "open_url") {
+                payload = parsed as Record<string, unknown>
+              }
+            } catch {
+              payload = null
+            }
+          }
+          if (payload) {
+            setInterrupt(payload)
+          }
+        }
+
         addToolHistory({
           id: crypto.randomUUID(),
           tool: toolName,

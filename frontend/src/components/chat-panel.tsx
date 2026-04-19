@@ -49,17 +49,20 @@ type AgentMessage = {
 
 type RenderedMessage = AgentMessage & {
   textContent: string
+  interruptPayload?: Record<string, unknown> | null
 }
 
 export default function ChatPanel() {
   const { agent } = useAgent()
   const isThinking = useSceneStore((s) => s.isThinking)
   const openNotes = useSceneStore((s) => s.openNotes)
+  const setInterrupt = useSceneStore((s) => s.setInterrupt)
   const [input, setInput] = useState("")
   const [focused, setFocused] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const timestampsRef = useRef<Map<string, string>>(new Map())
+  const handledInterruptMessageIdsRef = useRef<Set<string>>(new Set())
 
   const agentMessages = (agent?.messages ?? []) as AgentMessage[]
   const extractTextContent = (content: AgentMessage["content"]): string => {
@@ -118,6 +121,26 @@ export default function ChatPanel() {
     )
   }
 
+  const parseInterruptPayload = (content: string): Record<string, unknown> | null => {
+    const trimmed = content.trim()
+    if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null
+
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        (parsed.action === "confirm_email" || parsed.action === "open_url")
+      ) {
+        return parsed as Record<string, unknown>
+      }
+    } catch {
+      return null
+    }
+
+    return null
+  }
+
   const renderedMessages: RenderedMessage[] = agentMessages
     .map((m) => ({
       ...m,
@@ -125,9 +148,20 @@ export default function ChatPanel() {
         m.role === "assistant"
           ? sanitizeAssistantContent(extractTextContent(m.content))
           : extractTextContent(m.content),
+      interruptPayload: null,
+    }))
+    .map((m) => ({
+      ...m,
+      interruptPayload:
+        m.role === "assistant"
+          ? parseInterruptPayload(m.textContent)
+          : null,
     }))
     .filter((m) => {
       if (m.role === "user") return true
+      if (m.role === "assistant" && m.interruptPayload) {
+        return true
+      }
       if (m.role === "assistant" && m.textContent) {
         return !isThinkingText(m.textContent)
       }
@@ -152,13 +186,20 @@ export default function ChatPanel() {
 
   useEffect(() => {
     dedupedMessages.forEach((m) => {
+      if (m.role !== "assistant" || !m.interruptPayload) return
+      if (handledInterruptMessageIdsRef.current.has(m.id)) return
+      handledInterruptMessageIdsRef.current.add(m.id)
+      setInterrupt(m.interruptPayload)
+    })
+
+    dedupedMessages.forEach((m) => {
       if (!timestampsRef.current.has(m.id)) {
         const now = new Date()
         timestampsRef.current.set(m.id, now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }))
       }
     })
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [dedupedMessages])
+  }, [dedupedMessages, setInterrupt])
 
   useEffect(() => {
     const onDemoQuery = (evt: Event) => {
@@ -302,9 +343,14 @@ export default function ChatPanel() {
             const isUser = msg.role === "user"
             const content = msg.textContent
             const timestamp = timestampsRef.current.get(msg.id) ?? ""
+            const isInterruptMessage = !isUser && Boolean(msg.interruptPayload)
             const showOpenNotes =
               !isUser &&
               (content.includes("Note created") || content.includes("Appended to"))
+
+            if (isInterruptMessage) {
+              return null
+            }
 
             return (
               <div

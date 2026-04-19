@@ -18,6 +18,7 @@ cheap for the LLM to reason over and serialises cleanly to JSON.
 
 from __future__ import annotations
 
+import json
 import os
 import smtplib
 from datetime import date, datetime
@@ -421,7 +422,7 @@ async def register_for_sports(sport_id: str) -> str:
     # Prefer invitation link over email.
     invitation_link = course_raw.get("invitationLink")
     if invitation_link:
-        interrupt({
+        payload = {
             "action": "open_url",
             "url": invitation_link,
             "sport_title": _pick_locale(course_raw.get("title")),
@@ -429,42 +430,51 @@ async def register_for_sports(sport_id: str) -> str:
             "startTime": course_raw.get("startTime"),
             "endTime": course_raw.get("endTime"),
             "location": course_raw.get("location"),
-        })
+        }
+
+        # Demo fallback: emit JSON payload so frontend can open the modal
+        # even if interrupt transport is unavailable.
+        if os.environ.get("DEMO_MODE") == "true":
+            return json.dumps(payload, ensure_ascii=False)
+
+        interrupt(payload)
         return f"Registrierungslink geöffnet für '{_pick_locale(course_raw.get('title'))}'."
 
     # Email-based registration.
     email_addr = course_raw.get("eMail")  # capital M — confirmed field name
     if email_addr:
         title_de = (course_raw.get("title") or {}).get("de") or _pick_locale(course_raw.get("title")) or sport_id
-        weekday = course_raw.get("weekday", "?")
-        start_time = course_raw.get("startTime", "?")
-        end_time = course_raw.get("endTime", "?")
-        location = course_raw.get("location", "?")
-        username = os.environ.get("THI_USERNAME", "student")
+        weekday = course_raw.get("weekday", "")
+        start_time = course_raw.get("startTime", "")
+        end_time = course_raw.get("endTime", "")
+        location = course_raw.get("location", "")
 
         draft_body = (
             f"Sehr geehrte/r Kursleiter/in,\n\n"
-            f"ich würde mich gerne für den Kurs '{title_de}' anmelden "
+            f"ich möchte mich für den Kurs '{title_de}' anmelden "
             f"({weekday}, {start_time}\u2013{end_time}, {location}).\n\n"
-            f"Ich bitte Sie, mich für diesen Kurs zu registrieren.\n\n"
-            f"Mit freundlichen Grüßen,\n{username}"
+            f"Mit freundlichen Grüßen"
         )
 
         payload = {
             "action": "confirm_email",
-            "sport_title": title_de,
-            "weekday": weekday,
-            "startTime": start_time,
-            "endTime": end_time,
-            "location": location,
-            "to": email_addr,
+            "to": course_raw.get("eMail", ""),
             "subject": f"Anmeldung {title_de}",
             "draft": draft_body,
+            "sport_title": title_de,
+            "weekday": course_raw.get("weekday", ""),
+            "startTime": course_raw.get("startTime", ""),
+            "endTime": course_raw.get("endTime", ""),
+            "location": course_raw.get("location", ""),
         }
 
-        response = interrupt(payload)
+        # Demo fallback: surface payload as JSON for frontend modal trigger.
+        if os.environ.get("DEMO_MODE") == "true":
+            return json.dumps(payload, ensure_ascii=False)
 
-        if response and response.get("approved"):
+        result = interrupt(payload)
+
+        if result and result.get("approved"):
             # DEMO_MODE guard — SMTP blocked on THI M365, simulate send.
             if os.environ.get("DEMO_MODE") == "true":
                 return f"\u2713 [DEMO] Anmeldung simuliert für {title_de}"
@@ -472,7 +482,7 @@ async def register_for_sports(sport_id: str) -> str:
             username = os.environ["THI_USERNAME"]
             password = os.environ["THI_PASSWORD"]
             from_addr = f"{username}@thi.de"
-            final_draft = response.get("draft", draft_body)
+            final_draft = result.get("draft", draft_body)
 
             msg = MIMEText(final_draft, "plain", "utf-8")
             msg["From"] = from_addr

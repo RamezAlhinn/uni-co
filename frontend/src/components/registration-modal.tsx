@@ -47,6 +47,7 @@ export default function RegistrationModal() {
   const interruptPayload = useSceneStore((s) => s.interruptPayload) as RegistrationPayload | null
 
   const resolveRef = useRef<((v: unknown) => void) | null>(null)
+  const lastInterruptSignatureRef = useRef<string>("")
 
   // "idle" | "sending" | "sent"
   const [sendState, setSendState] = useState<"idle" | "sending" | "sent">("idle")
@@ -66,12 +67,18 @@ export default function RegistrationModal() {
   }, [interruptPayload])
 
   useInterrupt<RegistrationPayload>({
-    agentId: "default",
+    renderInChat: false,
     enabled: (event: InterruptEvent<RegistrationPayload>) =>
       event.value?.action === "confirm_email" || event.value?.action === "open_url",
     render: ({ event, resolve }) => {
+      const payload = event.value as Record<string, unknown>
+      const signature = JSON.stringify(payload)
+      if (lastInterruptSignatureRef.current === signature) {
+        return <></>
+      }
+      lastInterruptSignatureRef.current = signature
       resolveRef.current = resolve
-      setInterrupt(event.value as Record<string, unknown>)
+      setInterrupt(payload)
       return <></>
     },
   })
