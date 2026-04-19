@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(uv sync *)",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "Bash(chmod +x /Users/User/git/uni-co/frontend/scripts/run-agent.sh /Users/User/git/uni-co/frontend/scripts/setup-agent.sh)",
+      "Bash(git update-index *)"
     ],
     "additionalDirectories": [
       "/Users/User/git/uni-co/THI_CoPilot_Feasibility_Report"

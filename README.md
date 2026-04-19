@@ -436,6 +436,7 @@ a LangGraph dev server at :8123. The LangGraph server serves the same
 ```bash
 cd frontend
 cp .env.example .env       # optional LANGSMITH key, AGENT_URL stays on localhost
+chmod +x scripts/run-agent.sh scripts/setup-agent.sh   # macOS/Linux only — required once
 npm install                # postinstall runs `uv sync` for the LangGraph agent
 npm run dev                # UI on :3000 + LangGraph server on :8123
 ```
