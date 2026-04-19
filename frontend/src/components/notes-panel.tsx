@@ -120,7 +120,10 @@ export default function NotesPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: title.trim(), content, append }),
       })
+      console.log("Saving note with payload:", { title: title.trim(), content, append })
+      console.log("Response from /notes endpoint:", res)
       const data = (await res.json()) as { error?: string }
+      console.log("Response data:", data)
       if (!res.ok || data.error) {
         showToast("error", "Save failed")
         return
