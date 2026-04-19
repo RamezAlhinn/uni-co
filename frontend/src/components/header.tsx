@@ -27,6 +27,7 @@ export default function Header() {
   const notesOpen = useSceneStore((s) => s.notesOpen)
   const notesNotification = useSceneStore((s) => s.notesNotification)
   const toggleNotes = useSceneStore((s) => s.toggleNotes)
+  const toggleHelp = useSceneStore((s) => s.toggleHelp)
   const lastToolTime = useSceneStore((s) => s.lastToolTime)
   const logseqEnabled = process.env.NEXT_PUBLIC_LOGSEQ_ENABLED === "true"
   const currentTime = useCurrentTime()
@@ -261,6 +262,33 @@ export default function Header() {
               }}
             />
           )}
+        </button>
+
+        <button
+          onClick={toggleHelp}
+          title="Help (?)"
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: "50%",
+            border: "1px solid rgba(255,255,255,0.2)",
+            background: "transparent",
+            color: "#888",
+            fontFamily: "JetBrains Mono, monospace",
+            fontSize: 13,
+            cursor: "pointer",
+            marginLeft: 4,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = "#fff"
+            e.currentTarget.style.borderColor = "rgba(170,255,0,0.4)"
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = "#888"
+            e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)"
+          }}
+        >
+          ?
         </button>
 
         {/* Live clock */}

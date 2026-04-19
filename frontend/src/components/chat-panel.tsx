@@ -75,6 +75,18 @@ export default function ChatPanel() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [renderedMessages])
 
+  useEffect(() => {
+    const onDemoQuery = (evt: Event) => {
+      const customEvt = evt as CustomEvent<string>
+      const text = customEvt.detail
+      if (!text || typeof text !== "string") return
+      agent?.addMessage({ id: crypto.randomUUID(), role: "user", content: text })
+      agent?.runAgent()
+    }
+    window.addEventListener("uni-co:demo-query", onDemoQuery)
+    return () => window.removeEventListener("uni-co:demo-query", onDemoQuery)
+  }, [agent])
+
   const send = useCallback(() => {
     const text = input.trim()
     if (!text) return
