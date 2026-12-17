@@ -75,7 +75,7 @@ Full setup, troubleshooting, tests and the demo checklist are in the [runbook](d
 
 ```text
 agent/      Supervisor graph, specialist agents and tools; FastAPI server
-browser/    Playwright scraper for Moodle via Microsoft SSO
+  browser/  Playwright scraper for Moodle via Microsoft SSO
 frontend/   Next.js Mission Control UI and the LangGraph server entry point
 docs/       Runbook, feasibility study, feature inventory
 specs/      Feature specifications
