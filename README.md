@@ -4,6 +4,12 @@ Uni-Co is a multi-agent AI assistant for students at Technische Hochschule Ingol
 
 Built in 48 hours at the **TUM.ai Makeathon 2026 (Reply Challenge)** by Ramez Alhinn (agent backend) and Omar Salama. The pitch deck is in [`Uni-Co — TUM.ai Makeathon 2026.pdf`](Uni-Co%20%E2%80%94%20TUM.ai%20Makeathon%202026.pdf).
 
+<p align="center">
+  <img src="docs/media/uni-co-demo.gif" alt="Uni-Co Mission Control: the student asks for this semester's courses, the Moodle agent answers" width="860">
+</p>
+
+<p align="center"><em>Asking for this semester's Moodle courses. <a href="docs/media/uni-co-demo.mp4">Full video (25 s)</a></em></p>
+
 ## What it does
 
 | Area | Capabilities | Source |
@@ -75,7 +81,7 @@ Full setup, troubleshooting, tests and the demo checklist are in the [runbook](d
 
 ```text
 agent/      Supervisor graph, specialist agents and tools; FastAPI server
-  browser/  Playwright scraper for Moodle via Microsoft SSO
+  browser/  Moodle access with the student's own login (Playwright)
 frontend/   Next.js Mission Control UI and the LangGraph server entry point
 docs/       Runbook, feasibility study, feature inventory
 specs/      Feature specifications
